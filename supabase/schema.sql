@@ -1,4 +1,6 @@
--- 笼中橘猫博客 · Supabase 建表 + RLS
+-- 笼中橘猫博客 · Supabase 建表 + RLS（单用户博客：仅博主一个账号）
+-- 博主账号在 Dashboard → Authentication → Users 里手动创建；
+-- 并在 Authentication → Providers → Email 关闭 "Allow new users to sign up"，防止他人开户。
 -- 在 Supabase Dashboard → SQL Editor 里整段粘贴运行一次即可。
 
 create table if not exists public.posts (
@@ -48,15 +50,23 @@ drop policy if exists "posts author delete" on public.posts;
 create policy "posts author delete" on public.posts
   for delete to authenticated using (auth.uid() = author_id);
 
--- comments：所有人可读；登录用户可发表（author_id 必须是自己）；只能删自己的
+-- comments（单用户博客）：所有人可读；访客填昵称免登录评论（author_id 必须为空，
+-- 昵称必填且限长，正文限长）；博主登录后评论 author_id=自己；博主可删任何评论
 drop policy if exists "comments public read" on public.comments;
 create policy "comments public read" on public.comments for select using (true);
 drop policy if exists "comments auth insert" on public.comments;
-create policy "comments auth insert" on public.comments
-  for insert to authenticated with check (auth.uid() = author_id);
+drop policy if exists "comments guest insert" on public.comments;
+create policy "comments guest insert" on public.comments
+  for insert to anon, authenticated
+  with check (
+    (author_id is null or author_id = auth.uid())
+    and char_length(trim(author_name)) between 1 and 30
+    and char_length(trim(content)) between 1 and 2000
+  );
 drop policy if exists "comments author delete" on public.comments;
-create policy "comments author delete" on public.comments
-  for delete to authenticated using (auth.uid() = author_id);
+drop policy if exists "comments admin delete" on public.comments;
+create policy "comments admin delete" on public.comments
+  for delete to authenticated using (true);
 
 -- likes：所有人可读/点赞/取消（visitor_id 为浏览器随机 ID，唯一约束防重复）
 drop policy if exists "likes public read" on public.likes;
