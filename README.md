@@ -1,6 +1,6 @@
 # 笼中橘猫的博客
 
-纯静态个人博客：HTML + CSS + JS，**无构建步骤**，部署在 GitHub Pages：
+静态托管 + Supabase 动态后端：HTML + CSS + JS，**无构建步骤**，部署在 GitHub Pages，文章/评论/点赞存 Supabase：
 **https://ys12ut.github.io/blog/**（仓库 `ys12ut/blog`）
 
 ## 功能一览
@@ -9,7 +9,8 @@
 - RSS `feed.xml`、站点地图 `sitemap.xml`、`robots.txt`、SEO / Open Graph 标签
 - 访问统计：不蒜子（总访问量 / 访客数，页脚显示；文章页另有单页阅读量）
 - 深色 / 浅色主题切换（右上角按钮，localStorage 保存）、阅读进度条、代码高亮（highlight.js CDN）
-- 评论：Giscus（需按下面步骤填入 ID 后启用）
+- **动态后端（Supabase）**：首页/标签/归档/搜索优先读数据库文章（失败回退静态 `posts.js`）；`post.html?slug=` 动态文章页带评论 + 点赞；`editor.html` 登录后可直接发布/编辑/删除自己的文章
+- 评论：动态文章页用 Supabase 评论（登录后发表）；静态文章页保留 Giscus 占位
 - 写文章：本地编辑器 `editor.html`（免登录）+ Decap CMS 后台 `admin/`（需 OAuth 代理，见下）
 
 ## 目录结构
@@ -18,13 +19,15 @@
 blog/
 ├── index.html              # 首页
 ├── tags.html / archive.html / search.html
-├── editor.html             # 本地 Markdown 编辑器（免登录）
+├── editor.html             # Markdown 编辑器（登录后直发数据库 / 免登录下载文件）
+├── post.html               # 动态文章页 post.html?slug=（评论+点赞）
+├── supabase/schema.sql     # 建表 + RLS 策略（SQL Editor 运行一次）
 ├── admin/                  # Decap CMS 后台（index.html + config.yml）
 ├── _posts/                 # 文章 Markdown 源文件（唯一数据源）
 │   └── blog-opening.md
 ├── posts/                  # 同步生成的文章 HTML 页（勿手改）
 ├── assets/
-│   ├── style.css / main.js
+│   ├── style.css / main.js / supabase.js  # supabase.js 为后端配置与数据层
 │   └── posts.js            # 同步生成的文章数据（勿手改）
 ├── scripts/sync-posts.mjs  # _posts/*.md → posts/*.html + posts.js + feed.xml + sitemap.xml
 ├── feed.xml / sitemap.xml / robots.txt
@@ -38,7 +41,18 @@ python3 -m http.server 8000
 # 打开 http://localhost:8000
 ```
 
-## 如何加一篇文章（三种方式）
+## Supabase 动态后端
+
+- 项目：`https://mbzckfqoyyjvxfrarmge.supabase.co`（配置在 `assets/supabase.js`，anon key 为公开前端 key，靠 RLS 保护）
+- **首次使用必做**：Supabase Dashboard → SQL Editor → 粘贴运行 `supabase/schema.sql`（建 `posts/comments/likes` 表 + RLS + 种入开张文章）。表未建时站点自动回退纯静态，不报错。
+- Auth：邮箱+密码注册/登录（`editor.html` 顶部）。若开了邮箱确认，注册后需点确认邮件。建议在 Dashboard → Authentication 里把 Site URL 设为 `https://ys12ut.github.io/blog/`。
+- 权限：已发布文章所有人可读；只能增删改自己的文章/评论；点赞按浏览器 visitor_id 去重，可取消。
+
+## 如何加一篇文章（四种方式）
+
+### 方式零：登录直发（推荐）
+打开 `editor.html` → 注册/登录 → 写完点「🚀 发布到数据库」，首页立刻可见；「我的文章」里可编辑/删除。
+
 
 ### 方式一：本地编辑器（最省事，免登录）
 

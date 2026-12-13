@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文章 · 笼中橘猫的博客</title>
+<meta name="description" content="笼中橘猫的博客文章">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+<script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>
+<div class="wrap">
+  <header class="page-head" style="padding-bottom:0">
+    <nav class="main">
+      <a href="index.html">~/首页</a><a href="tags.html">~/标签</a><a href="archive.html">~/归档</a><a href="search.html">~/搜索</a><a href="editor.html">~/写文章</a><a href="feed.xml">~/RSS</a>
+    </nav>
+  </header>
+  <article class="post" style="padding-top:36px">
+    <div class="meta" id="post-meta">loading…</div>
+    <h1 id="post-title">加载中…</h1>
+    <div class="body" id="post-body"><p style="color:var(--muted)">正在从数据库读取文章…</p></div>
+    <div class="like-row">
+      <button class="btn like-btn" id="like-btn" disabled>♥ 点赞 <b id="like-count">…</b></button>
+      <span class="like-tip" id="like-tip"></span>
+    </div>
+    <a class="back-link" href="index.html">← cd .. 返回首页</a>
+    <section class="comments">
+      <h2>评论 <span id="comment-count"></span></h2>
+      <div id="comment-list"><div class="empty-tip">加载评论…</div></div>
+      <div id="comment-box" style="margin-top:20px"></div>
+    </section>
+  </article>
+  <footer class="site">
+    <p>© <span id="year"></span> 笼中橘猫 · Powered by Supabase + GitHub Pages</p>
+    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
+  </footer>
+</div>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/supabase.js"></script>
+<script src="assets/posts.js"></script>
+<script src="assets/main.js"></script>
+<script>
+(function () {
+  var slug = new URLSearchParams(location.search).get("slug") || "";
+  var esc = BlogDB.esc, $ = function (id) { return document.getElementById(id); };
+  var currentUser = null;
+
+  async function loadPost() {
+    if (!slug) { $("post-title").textContent = "缺少 slug 参数"; return; }
+    if (window.sb) {
+      var res = await sb.from("posts").select("*").eq("slug", slug).eq("published", true).maybeSingle();
+      if (!res.error && res.data) return render(BlogDB.normalize(res.data));
+    }
+    // 数据库没有 → 静态文章跳转
+    var st = (window.POSTS || []).filter(function (p) { return p.slug === slug; })[0];
+    if (st) { location.replace(st.url); return; }
+    $("post-meta").textContent = "~/posts/" + slug;
+    $("post-title").textContent = "文章不存在";
+    $("post-body").innerHTML = '<p>没找到这篇文章，可能还没发布或数据库表尚未创建。</p>';
+  }
+  function render(p) {
+    document.title = p.title + " · 笼中橘猫的博客";
+    $("post-meta").innerHTML = esc(p.date) + " · ~/posts/" + esc(p.slug) + " · " +
+      (p.tags || []).map(function (t) { return '<a class="tag" href="tags.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + "</a>"; }).join(" ");
+    $("post-title").textContent = p.title;
+    $("post-body").innerHTML = window.marked ? marked.parse(p.content || "") : "<p>" + esc(p.content) + "</p>";
+    if (window.hljs) document.querySelectorAll("#post-body pre code").forEach(function (el) { hljs.highlightElement(el); });
+    loadLikes(); loadComments();
+  }
+
+  // ===== 点赞 =====
+  var liked = false;
+  async function loadLikes() {
+    if (!window.sb) return;
+    var vid = BlogDB.visitorId();
+    var res = await sb.from("likes").select("visitor_id").eq("post_slug", slug);
+    if (res.error) { $("like-tip").textContent = "点赞表未就绪"; return; }
+    $("like-count").textContent = res.data.length;
+    liked = res.data.some(function (r) { return r.visitor_id === vid; });
+    syncLikeBtn();
+    $("like-btn").disabled = false;
+  }
+  function syncLikeBtn() {
+    $("like-btn").classList.toggle("liked", liked);
+    $("like-btn").firstChild.textContent = liked ? "♥ 已点赞 " : "♡ 点赞 ";
+  }
+  $("like-btn").addEventListener("click", async function () {
+    if (!window.sb) return;
+    var vid = BlogDB.visitorId(), btn = $("like-btn");
+    btn.disabled = true;
+    var res = liked
+      ? await sb.from("likes").delete().eq("post_slug", slug).eq("visitor_id", vid)
+      : await sb.from("likes").insert({ post_slug: slug, visitor_id: vid });
+    btn.disabled = false;
+    if (res.error) { $("like-tip").textContent = "操作失败：" + res.error.message; return; }
+    liked = !liked;
+    $("like-count").textContent = Math.max(0, parseInt($("like-count").textContent || "0", 10) + (liked ? 1 : -1));
+    syncLikeBtn();
+  });
+
+  // ===== 评论 =====
+  async function loadComments() {
+    var box = $("comment-list");
+    if (!window.sb) { box.innerHTML = '<div class="empty-tip">评论服务不可用</div>'; return; }
+    var res = await sb.from("comments").select("*").eq("post_slug", slug).order("created_at", { ascending: true });
+    if (res.error) { box.innerHTML = '<div class="empty-tip">评论表未就绪（需先建表）</div>'; return; }
+    $("comment-count").textContent = "(" + res.data.length + ")";
+    box.innerHTML = res.data.length ? res.data.map(function (c) {
+      return '<div class="comment"><div class="comment-head"><b>' + esc(c.author_name || "匿名") + "</b><time>" +
+        esc((c.created_at || "").slice(0, 16).replace("T", " ")) + "</time>" +
+        (currentUser && c.author_id === currentUser.id
+          ? '<button class="comment-del" data-id="' + c.id + '">删除</button>' : "") +
+        '</div><div class="comment-body">' + esc(c.content) + "</div></div>";
+    }).join("") : '<div class="empty-tip">还没有评论，来抢沙发 🐱</div>';
+    box.querySelectorAll(".comment-del").forEach(function (b) {
+      b.addEventListener("click", async function () {
+        if (!confirm("删除这条评论？")) return;
+        var r = await sb.from("comments").delete().eq("id", b.getAttribute("data-id"));
+        if (!r.error) loadComments();
+      });
+    });
+  }
+  function renderCommentBox() {
+    var box = $("comment-box");
+    if (!currentUser) {
+      box.innerHTML = '<div class="empty-tip">登录后可发表评论 → <a href="editor.html#auth" style="color:var(--orange2)">去登录 / 注册</a></div>';
+      return;
+    }
+    box.innerHTML =
+      '<div class="field"><label>以 ' + esc(currentUser.email) + ' 发表评论</label>' +
+      '<textarea id="comment-input" style="min-height:110px" placeholder="写点什么…"></textarea></div>' +
+      '<div class="btn-row"><button class="btn primary" id="comment-submit">发表评论</button>' +
+      '<span class="like-tip" id="comment-tip"></span></div>';
+    $("comment-submit").addEventListener("click", async function () {
+      var content = $("comment-input").value.trim();
+      if (!content) { $("comment-tip").textContent = "内容不能为空"; return; }
+      $("comment-submit").disabled = true;
+      var res = await sb.from("comments").insert({
+        post_slug: slug, author_id: currentUser.id,
+        author_name: (currentUser.email || "").split("@")[0], content: content
+      });
+      $("comment-submit").disabled = false;
+      if (res.error) { $("comment-tip").textContent = "发表失败：" + res.error.message; return; }
+      $("comment-input").value = "";
+      loadComments();
+    });
+  }
+  document.addEventListener("blog-auth", function (e) {
+    currentUser = e.detail.user;
+    renderCommentBox();
+    if (slug) loadComments();
+  });
+  BlogDB.currentUser().then(function (u) { currentUser = u; renderCommentBox(); });
+  loadPost();
+})();
+</script>
+</body>
+</html>
