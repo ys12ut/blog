@@ -58,7 +58,7 @@ function mdToHtml(md) {
 }
 
 function postPage(p, bodyHtml) {
-  const tagLinks = p.tags.map((t) => `<a class="tag" href="../tags.html?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join(" ");
+  const tagLinks = p.tags.map((t) => `<a class="tag" href="../index.html?tag=${encodeURIComponent(t)}#posts">#${esc(t)}</a>`).join(" ");
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -84,13 +84,14 @@ function postPage(p, bodyHtml) {
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
-<body>
-<div class="wrap">
-  <header class="page-head" style="padding-bottom:0"><nav class="main">
-    <a href="../index.html">首页</a><a href="../tags.html">标签</a><a href="../archive.html">归档</a><a href="../search.html">搜索</a><a href="../editor.html">写文章</a><a href="../feed.xml">RSS</a>
-  </nav></header>
-  <article class="post" style="padding-top:36px">
-    <div class="meta">${p.date} · ${tagLinks} · 阅读 <b id="busuanzi_value_page_pv">…</b></div>
+<body class="page">
+<div class="corner-nav">
+  <a class="brand" href="../index.html"><img src="../assets/prism.webp" alt=""><span>笼中橘猫</span></a>
+  <nav class="main"><a href="../index.html#posts">文章</a><a href="../search.html">搜索</a></nav>
+</div>
+<main class="wrap">
+  <article class="post">
+    <div class="meta">${p.date} · ${tagLinks}</div>
     <h1>${esc(p.title)}</h1>
     <div class="body">
 ${bodyHtml}    </div>
@@ -98,20 +99,19 @@ ${bodyHtml}    </div>
       <button class="btn like-btn" id="like-btn" disabled>♡ 点赞 <b id="like-count">…</b></button>
       <span class="like-tip" id="like-tip"></span>
     </div>
-    <a class="back-link" href="../index.html">← 返回首页</a>
+    <a class="back-link" href="../index.html">← 返回</a>
     <section class="comments">
-      <h2>评论 <span id="comment-count"></span></h2>
-      <div id="comment-list"><div class="empty-tip">加载评论…</div></div>
+      <h2>评论<span id="comment-count"></span></h2>
+      <div id="comment-list"></div>
       <div id="comment-box" style="margin-top:20px"></div>
     </section>
   </article>
   <footer class="site">
-    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>
-    <p class="stats">总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
+    <span>© <span id="year"></span> 笼中橘猫</span>
+    <span><a href="../feed.xml">RSS</a> · <a href="../editor.html">写文章</a> · <span data-auth-slot></span></span>
   </footer>
-</div>
+</main>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
-<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script>if(window.hljs)hljs.highlightAll();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
