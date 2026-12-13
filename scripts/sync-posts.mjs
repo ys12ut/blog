@@ -85,13 +85,24 @@ function postPage(p, bodyHtml) {
 <canvas id="bg-canvas"></canvas>
 <div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>
 <div class="wrap">
-  <article class="post">
+  <header class="page-head" style="padding-bottom:0"><nav class="main">
+    <a href="../index.html">~/首页</a><a href="../tags.html">~/标签</a><a href="../archive.html">~/归档</a><a href="../search.html">~/搜索</a><a href="../editor.html">~/写文章</a><a href="../feed.xml">~/RSS</a>
+  </nav></header>
+  <article class="post" style="padding-top:36px">
     <div class="meta">${p.date} · ~/posts/${p.slug} · ${tagLinks} · 👀 <b id="busuanzi_value_page_pv">…</b></div>
     <h1>${esc(p.title)}</h1>
     <div class="body">
 ${bodyHtml}    </div>
+    <div class="like-row">
+      <button class="btn like-btn" id="like-btn" disabled>♡ 点赞 <b id="like-count">…</b></button>
+      <span class="like-tip" id="like-tip"></span>
+    </div>
     <a class="back-link" href="../index.html">← cd .. 返回首页</a>
-    <section class="comments"><h2>评论</h2><div id="giscus-comments"></div></section>
+    <section class="comments">
+      <h2>评论 <span id="comment-count"></span></h2>
+      <div id="comment-list"><div class="empty-tip">加载评论…</div></div>
+      <div id="comment-box" style="margin-top:20px"></div>
+    </section>
   </article>
   <footer class="site">
     <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>
@@ -99,11 +110,13 @@ ${bodyHtml}    </div>
   </footer>
 </div>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
-<script>window.GISCUS_CONFIG={repo:"ys12ut/blog",repoId:"REPLACE_WITH_REPO_ID",category:"Announcements",categoryId:"REPLACE_WITH_CATEGORY_ID"};</script>
 <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script>if(window.hljs)hljs.highlightAll();</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/supabase.js"></script>
 <script src="../assets/main.js"></script>
+<script>BlogDB.mountEngagement(${JSON.stringify(p.slug)});</script>
 </body>
 </html>
 `;
