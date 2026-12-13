@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>博客开张 · 笼中橘猫的博客</title>
+<meta name="description" content="笼中橘猫的个人博客开张了。写代码、听经典摇滚，顺便记录生活和远方。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="grid-overlay"></div>
+<div class="glow-orb orb-a"></div>
+<div class="glow-orb orb-b"></div>
+<div class="scanlines"></div>
+
+<div class="wrap">
+  <article class="post">
+    <div class="meta">2026-12-13 · ~/posts/blog-opening · #随笔 #博客</div>
+    <h1>博客开张</h1>
+    <div class="body">
+      <p>大家好，我是笼中橘猫，一名开发者。今天，这个小博客正式开张了。</p>
+      <p>一直想有个自己的角落，不用追热点，不用讨好算法，想写什么就写什么。于是有了这里——纯手写 HTML、CSS、JavaScript，没有框架，没有构建步骤，简单得像一句 <code>console.log('hello, world')</code>。</p>
+      <h2>这里会写什么</h2>
+      <p>大概率是三样东西：技术笔记、经典摇滚、和生活旅行。白天写代码，晚上放一张老唱片，从 Led Zeppelin 听到 Pink Floyd。最近还在计划一趟意大利之行，罗马、佛罗伦萨、米兰，去看《最后的晚餐》，顺便找找有没有摇滚现场。</p>
+      <blockquote>生活不止眼前的 bug，还有诗和远方。</blockquote>
+      <p>更新不会太勤，但每篇都会认真写。欢迎常来坐坐，听听歌，看看橘猫的日常。</p>
+      <p>—— 笼中橘猫，写于开张日 🐱</p>
+    </div>
+    <a class="back-link" href="../index.html">← cd .. 返回首页</a>
+  </article>
+
+  <footer class="site">
+    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS</p>
+  </footer>
+</div>
+
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+<script src="../assets/main.js"></script>
+</body>
+</html>
