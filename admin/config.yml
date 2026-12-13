@@ -1,0 +1,30 @@
+# Decap CMS 配置：文章以 Markdown 存放在 _posts/，发布后运行 scripts/sync-posts.mjs 同步生成页面
+backend:
+  name: github
+  repo: ys12ut/blog
+  branch: main
+  # GitHub Pages 没有自带 OAuth 服务，base_url 需指向你自建的 OAuth 代理（见 README）。
+  # 未配置代理前，可在本地用 `npx decap-server` + local_backend: true 调试。
+  # base_url: https://你的-oauth-代理域名
+  # auth_endpoint: auth
+# local_backend: true   # 本地调试时取消注释，并运行 npx decap-server
+
+media_folder: "assets/uploads"
+public_folder: "/blog/assets/uploads"
+locale: zh_Hans
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  - name: posts
+    label: 文章
+    folder: "_posts"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "日期", name: "date", widget: "datetime", format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false }
+      - { label: "标签", name: "tags", widget: "list", default: [] }
+      - { label: "摘要", name: "excerpt", widget: "text" }
+      - { label: "正文 (Markdown)", name: "body", widget: "markdown" }
