@@ -59,20 +59,20 @@ window.BlogDB = (function () {
   }
   // 导航登录状态
   function renderNavAuth(user) {
-    document.querySelectorAll("nav.main").forEach(function (nav) {
-      var old = nav.querySelector(".nav-auth");
-      if (old) old.remove();
+    // 博主入口只是一个小字：优先填进 [data-auth-slot]，没有则不加（不堆菜单）
+    document.querySelectorAll("[data-auth-slot]").forEach(function (slot) {
+      slot.innerHTML = "";
       var a = document.createElement("a");
       a.className = "nav-auth";
       if (user) {
         a.href = base + "editor.html";
         a.textContent = (user.email || "已登录").split("@")[0];
-        a.title = user.email + "（点击去写文章/管理）";
+        a.title = user.email;
       } else {
         a.href = base + "editor.html#auth";
-        a.textContent = "博主登录";
+        a.textContent = "博主";
       }
-      nav.appendChild(a);
+      slot.appendChild(a);
     });
     document.dispatchEvent(new CustomEvent("blog-auth", { detail: { user: user } }));
   }
@@ -136,7 +136,7 @@ window.BlogDB = (function () {
       if (!window.sb) { box.innerHTML = '<div class="empty-tip">评论服务不可用</div>'; return; }
       var res = await window.sb.from("comments").select("*").eq("post_slug", slug).order("created_at", { ascending: true });
       if (res.error) { box.innerHTML = '<div class="empty-tip">评论暂不可用</div>'; return; }
-      if ($("comment-count")) $("comment-count").textContent = "(" + res.data.length + ")";
+      if ($("comment-count")) $("comment-count").textContent = res.data.length ? " " + res.data.length : "";
       box.innerHTML = res.data.length ? res.data.map(function (c) {
         var mine = user && (c.author_id === user.id || !c.author_id); // 单用户：博主登录后可删任何评论
         return '<div class="comment"><div class="comment-head"><b>' + esc(c.author_name || "访客") + "</b>" +
@@ -158,11 +158,11 @@ window.BlogDB = (function () {
       var savedName = ""; try { savedName = localStorage.getItem("blog-comment-name") || ""; } catch (e) {}
       box.innerHTML =
         (user
-          ? '<div class="field"><label>以博主身份发表评论</label></div>'
-          : '<div class="field"><label>昵称（访客免登录，填个昵称就能评论）</label>' +
-            '<input id="comment-name" maxlength="30" placeholder="你的昵称" value="' + esc(savedName) + '"></div>') +
+          ? ''
+          : '<div class="field">' +
+            '<input id="comment-name" maxlength="30" placeholder="昵称" value="' + esc(savedName) + '"></div>') +
         '<div class="field"><textarea id="comment-input" maxlength="2000" style="min-height:110px" placeholder="写点什么…"></textarea></div>' +
-        '<div class="btn-row"><button class="btn primary" id="comment-submit">发表评论</button>' +
+        '<div class="btn-row"><button class="btn primary" id="comment-submit">发送</button>' +
         '<span class="like-tip" id="comment-tip"></span></div>';
       $("comment-submit").addEventListener("click", async function () {
         var content = $("comment-input").value.trim();
