@@ -80,8 +80,8 @@ create policy "likes public delete" on public.likes for delete using (true);
 insert into public.posts (slug, title, excerpt, tags, content, published)
 values (
   'blog-opening', '博客开张',
-  '笼中橘猫的个人博客开张了。写代码、听经典摇滚，顺便记录生活和远方。',
+  '笼中橘猫的个人博客开张了。写代码，听唱片。',
   array['随笔','博客'],
-  E'大家好，我是笼中橘猫，一名开发者。今天，这个小博客正式开张了。\n\n一直想有个自己的角落，不用追热点，不用讨好算法，想写什么就写什么。\n\n### 这里会写什么\n\n大概率是三样东西：技术笔记、经典摇滚、和生活旅行。\n\n> 生活不止眼前的 bug，还有诗和远方。\n\n—— 笼中橘猫，写于开张日 🐱',
+  E'大家好，我是笼中橘猫，一名开发者。今天，这个小博客正式开张了。\n\n一直想有个自己的角落，不用追热点，不用讨好算法，想写什么就写什么。于是有了这里。\n\n### 这里会写什么\n\n技术笔记、现代艺术、前卫与经典摇滚。白天写代码，晚上放一张老唱片，从 Led Zeppelin 听到 Pink Floyd。\n\n更新不会太勤，但每篇都会认真写。欢迎常来坐坐。\n\n—— 笼中橘猫，写于开张日 🐱',
   true
 ) on conflict (slug) do nothing;
