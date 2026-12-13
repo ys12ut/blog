@@ -115,11 +115,24 @@ window.BLOG_POSTS_READY.then(function (all) {
       '<h3><a href="' + base + p.url + '">' + escHtml(p.title) + "</a></h3>" +
       "<p>" + escHtml(p.excerpt || "") + "</p>" +
       '<div class="tags">' + tags + "</div>" +
+      '<div class="card-stats">♡ <b data-like-count="' + escHtml(p.slug) + '">…</b> · 💬 <b data-comment-count="' + escHtml(p.slug) + '">…</b></div>' +
       '<a class="read-more" href="' + base + p.url + '">cat ' + escHtml(p.slug) + ".md →</a>" +
       "</article>";
   }).join("") || '<div class="empty-tip">还没有文章</div>';
   if (window.__blogApplyFilter) window.__blogApplyFilter();
+  fillCounts();
 });
+function fillCounts() {
+  if (!window.BlogDB || !BlogDB.loadCounts) return;
+  BlogDB.loadCounts().then(function (counts) {
+    document.querySelectorAll("[data-like-count]").forEach(function (el) {
+      var c = counts[el.getAttribute("data-like-count")]; el.textContent = c ? c.likes : 0;
+    });
+    document.querySelectorAll("[data-comment-count]").forEach(function (el) {
+      var c = counts[el.getAttribute("data-comment-count")]; el.textContent = c ? c.comments : 0;
+    });
+  });
+}
 
 // ===== 卡片聚光跟随 + 滚动入场 =====
 (function () {
@@ -151,7 +164,6 @@ window.BLOG_POSTS_READY.then(function (all) {
     document.documentElement.setAttribute("data-theme", next);
     try { localStorage.setItem("blog-theme", next); } catch (e) {}
     icon();
-    if (window.__giscusSetTheme) window.__giscusSetTheme(next);
   });
   document.body.appendChild(btn);
 })();
@@ -237,36 +249,6 @@ window.BLOG_POSTS_READY.then(function (all) {
   });
   if (year) html += "</ul>";
   box.innerHTML = html || '<div class="empty-tip">还没有文章</div>';
+  fillCounts();
 });
 
-// ===== Giscus 评论（占位配置，填好 ID 后自动启用）=====
-(function () {
-  var mount = document.getElementById("giscus-comments");
-  if (!mount) return;
-  var cfg = window.GISCUS_CONFIG || {};
-  if (!cfg.repoId || cfg.repoId.indexOf("REPLACE") > -1 || !cfg.categoryId || cfg.categoryId.indexOf("REPLACE") > -1) {
-    mount.innerHTML = '<div class="empty-tip">💬 评论系统待配置：按 README「Giscus 评论」一节填入 repo-id / category-id 后自动启用。</div>';
-    return;
-  }
-  var theme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark_dimmed";
-  var s = document.createElement("script");
-  s.src = "https://giscus.app/client.js";
-  s.setAttribute("data-repo", cfg.repo || "ys12ut/blog");
-  s.setAttribute("data-repo-id", cfg.repoId);
-  s.setAttribute("data-category", cfg.category || "Announcements");
-  s.setAttribute("data-category-id", cfg.categoryId);
-  s.setAttribute("data-mapping", "pathname");
-  s.setAttribute("data-strict", "0");
-  s.setAttribute("data-reactions-enabled", "1");
-  s.setAttribute("data-emit-metadata", "0");
-  s.setAttribute("data-input-position", "top");
-  s.setAttribute("data-theme", theme);
-  s.setAttribute("data-lang", "zh-CN");
-  s.crossOrigin = "anonymous";
-  s.async = true;
-  mount.appendChild(s);
-  window.__giscusSetTheme = function (t) {
-    var frame = document.querySelector("iframe.giscus-frame");
-    if (frame) frame.contentWindow.postMessage({ giscus: { setConfig: { theme: t === "light" ? "light" : "dark_dimmed" } } }, "https://giscus.app");
-  };
-})();
