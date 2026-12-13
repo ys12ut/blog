@@ -103,10 +103,12 @@
   if (!grid || !window.POSTS) return;
   var posts = window.POSTS.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
   grid.innerHTML = posts.map(function (p) {
-    var tags = (p.tags || []).map(function (t) { return '<span class="tag">#' + t + "</span>"; }).join("");
-    return '<article class="card reveal">' +
+    var base = document.body.getAttribute("data-base") || "";
+    var tags = (p.tags || []).map(function (t) { return '<a class="tag" href="' + base + 'tags.html?tag=' + encodeURIComponent(t) + '">#' + t + "</a>"; }).join("");
+    var hay = (p.title + " " + p.excerpt + " " + (p.tags || []).join(" ")).toLowerCase();
+    return '<article class="card reveal" data-search="' + hay.replace(/"/g, "") + '" data-tags="' + (p.tags || []).join(",") + '">' +
       '<div class="meta">' + p.date + " · ~/posts/" + p.slug + "</div>" +
-      '<h3><a href="' + p.url + '">' + p.title + "</a></h3>" +
+      '<h3><a href="' + base + p.url + '">' + p.title + "</a></h3>" +
       "<p>" + p.excerpt + "</p>" +
       '<div class="tags">' + tags + "</div>" +
       '<a class="read-more" href="' + p.url + '">cat ' + p.slug + ".md →</a>" +
@@ -127,4 +129,133 @@
     entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("visible"); io.unobserve(en.target); } });
   }, { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+})();
+
+// ===== 主题切换（localStorage 保存）=====
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem("blog-theme"); } catch (e) {}
+  if (saved) document.documentElement.setAttribute("data-theme", saved);
+  var btn = document.createElement("button");
+  btn.id = "theme-toggle";
+  btn.title = "切换深色/浅色主题";
+  function icon() { btn.textContent = document.documentElement.getAttribute("data-theme") === "light" ? "🌙" : "☀️"; }
+  icon();
+  btn.addEventListener("click", function () {
+    var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("blog-theme", next); } catch (e) {}
+    icon();
+    if (window.__giscusSetTheme) window.__giscusSetTheme(next);
+  });
+  document.body.appendChild(btn);
+})();
+
+// ===== 阅读进度条 =====
+(function () {
+  var bar = document.createElement("div");
+  bar.id = "reading-progress";
+  document.body.appendChild(bar);
+  function update() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
+  }
+  window.addEventListener("scroll", update, { passive: true });
+  update();
+})();
+
+// ===== 标签云渲染 =====
+(function () {
+  var cloud = document.getElementById("tag-cloud");
+  if (!cloud || !window.POSTS) return;
+  var counts = {};
+  window.POSTS.forEach(function (p) { (p.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+  cloud.innerHTML = Object.keys(counts).sort().map(function (t) {
+    return '<a class="tag-chip" href="#" data-tag="' + t + '">#' + t + ' <span class="count">' + counts[t] + "</span></a>";
+  }).join("") || '<span class="empty-tip">还没有标签</span>';
+})();
+
+// ===== 站内搜索 + 标签筛选（首页/标签页/搜索页共用）=====
+(function () {
+  var input = document.getElementById("search-input");
+  var grid = document.getElementById("post-grid");
+  var empty = document.getElementById("empty-tip");
+  var params = new URLSearchParams(location.search);
+  var activeTag = params.get("tag") || "";
+  if (input && params.get("q")) input.value = params.get("q");
+  function apply() {
+    if (!grid) return;
+    var q = input ? input.value.trim().toLowerCase() : "";
+    var visible = 0;
+    grid.querySelectorAll(".card").forEach(function (card) {
+      var okQ = !q || (card.getAttribute("data-search") || "").indexOf(q) > -1;
+      var okT = !activeTag || (card.getAttribute("data-tags") || "").split(",").indexOf(activeTag) > -1;
+      card.style.display = okQ && okT ? "" : "none";
+      if (okQ && okT) visible++;
+    });
+    if (empty) empty.style.display = visible ? "none" : "";
+    document.querySelectorAll(".tag-chip").forEach(function (chip) {
+      chip.classList.toggle("active", chip.getAttribute("data-tag") === activeTag);
+    });
+  }
+  if (input) input.addEventListener("input", apply);
+  document.querySelectorAll(".tag-chip").forEach(function (chip) {
+    chip.addEventListener("click", function (e) {
+      e.preventDefault();
+      var t = chip.getAttribute("data-tag");
+      activeTag = activeTag === t ? "" : t;
+      history.replaceState(null, "", activeTag ? "?tag=" + encodeURIComponent(activeTag) : location.pathname);
+      apply();
+    });
+  });
+  apply();
+})();
+
+// ===== 归档页渲染（按年分组）=====
+(function () {
+  var box = document.getElementById("archive-box");
+  if (!box || !window.POSTS) return;
+  var posts = window.POSTS.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+  var html = "", year = "";
+  posts.forEach(function (p) {
+    var y = p.date.slice(0, 4);
+    if (y !== year) { if (year) html += "</ul>"; year = y; html += '<div class="archive-year">' + y + '</div><ul class="archive-list">'; }
+    var tags = (p.tags || []).map(function (t) { return '<a class="tag" href="tags.html?tag=' + encodeURIComponent(t) + '">#' + t + "</a>"; }).join("");
+    html += '<li><time>' + p.date.slice(5) + '</time><a href="' + p.url + '">' + p.title + '</a><span class="tags">' + tags + "</span></li>";
+  });
+  if (year) html += "</ul>";
+  box.innerHTML = html || '<div class="empty-tip">还没有文章</div>';
+})();
+
+// ===== Giscus 评论（占位配置，填好 ID 后自动启用）=====
+(function () {
+  var mount = document.getElementById("giscus-comments");
+  if (!mount) return;
+  var cfg = window.GISCUS_CONFIG || {};
+  if (!cfg.repoId || cfg.repoId.indexOf("REPLACE") > -1 || !cfg.categoryId || cfg.categoryId.indexOf("REPLACE") > -1) {
+    mount.innerHTML = '<div class="empty-tip">💬 评论系统待配置：按 README「Giscus 评论」一节填入 repo-id / category-id 后自动启用。</div>';
+    return;
+  }
+  var theme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark_dimmed";
+  var s = document.createElement("script");
+  s.src = "https://giscus.app/client.js";
+  s.setAttribute("data-repo", cfg.repo || "ys12ut/blog");
+  s.setAttribute("data-repo-id", cfg.repoId);
+  s.setAttribute("data-category", cfg.category || "Announcements");
+  s.setAttribute("data-category-id", cfg.categoryId);
+  s.setAttribute("data-mapping", "pathname");
+  s.setAttribute("data-strict", "0");
+  s.setAttribute("data-reactions-enabled", "1");
+  s.setAttribute("data-emit-metadata", "0");
+  s.setAttribute("data-input-position", "top");
+  s.setAttribute("data-theme", theme);
+  s.setAttribute("data-lang", "zh-CN");
+  s.crossOrigin = "anonymous";
+  s.async = true;
+  mount.appendChild(s);
+  window.__giscusSetTheme = function (t) {
+    var frame = document.querySelector("iframe.giscus-frame");
+    if (frame) frame.contentWindow.postMessage({ giscus: { setConfig: { theme: t === "light" ? "light" : "dark_dimmed" } } }, "https://giscus.app");
+  };
 })();
