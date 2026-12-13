@@ -66,11 +66,11 @@ window.BlogDB = (function () {
       a.className = "nav-auth";
       if (user) {
         a.href = base + "editor.html";
-        a.textContent = "~/👤" + (user.email || "已登录").split("@")[0];
+        a.textContent = (user.email || "已登录").split("@")[0];
         a.title = user.email + "（点击去写文章/管理）";
       } else {
         a.href = base + "editor.html#auth";
-        a.textContent = "~/博主登录";
+        a.textContent = "博主登录";
       }
       nav.appendChild(a);
     });
@@ -144,7 +144,7 @@ window.BlogDB = (function () {
           "<time>" + esc((c.created_at || "").slice(0, 16).replace("T", " ")) + "</time>" +
           (mine ? '<button class="comment-del" data-id="' + c.id + '">删除</button>' : "") +
           '</div><div class="comment-body">' + esc(c.content) + "</div></div>";
-      }).join("") : '<div class="empty-tip">还没有评论，来抢沙发 🐱</div>';
+      }).join("") : '<div class="empty-tip">还没有评论</div>';
       box.querySelectorAll(".comment-del").forEach(function (b) {
         b.addEventListener("click", async function () {
           if (!confirm("删除这条评论？")) return;
