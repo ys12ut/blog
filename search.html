@@ -21,22 +21,23 @@
 <link rel="stylesheet" href="assets/style.css">
 <script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
-<body>
-<div class="wrap">
-
-  <header class="page-head"><div class="eyebrow">Search</div><h1 class="logo">搜索</h1><nav class="main">
-      <a href="index.html">首页</a><a href="tags.html">标签</a><a href="archive.html">归档</a><a href="search.html">搜索</a><a href="editor.html">写文章</a><a href="index.html#about">关于我</a><a href="feed.xml">RSS</a>
-    </nav></header>
-  <main><div class="toolbar"><label class="search-box"><span>搜索</span><input id="search-input" type="search" placeholder="输入标题、摘要或标签…" autofocus></label></div>
-  <div class="post-grid" id="post-grid"></div><div class="empty-tip" id="empty-tip" style="display:none">没搜到，换个关键词试试。</div></main>
-<footer class="site">
-    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>
-    <p class="stats">总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
-    <p>CODE · ROCK · LIFE</p>
-  </footer>
+<body class="page">
+<div class="corner-nav">
+  <a class="brand" href="index.html"><img src="assets/prism.webp" alt=""><span>笼中橘猫</span></a>
+  <nav class="main"><a href="index.html#posts">文章</a><a href="search.html">搜索</a></nav>
 </div>
+<main class="wrap">
+  <div class="page-eyebrow">Search</div><h1 class="page-title">搜索</h1>
+  <div class="toolbar"><label class="search-box"><span>搜索</span><input id="search-input" type="search" placeholder="输入标题、摘要或标签" autofocus></label></div>
+  <div id="post-grid"></div>
+  <div class="empty-tip" id="empty-tip" style="display:none">没搜到，换个关键词。</div>
+  <footer class="site">
+    <span>© <span id="year"></span> 笼中橘猫</span>
+    <span><a href="feed.xml">RSS</a> · <a href="editor.html">写文章</a> · <span data-auth-slot></span></span>
+  </footer>
+</main>
+
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
-<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/supabase.js"></script>
 <script src="assets/posts.js"></script>

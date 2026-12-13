@@ -106,3 +106,10 @@ git add -A && git commit -m "new post" && git push
 - 改配色：`assets/style.css` 顶部 `:root` 的 `--orange` / `--cyan` 等变量（浅色主题在 `html[data-theme="light"]`）。
 - 改打字机文案：`assets/main.js` 打字机部分的 `lines` 数组。
 - 改关于我：`index.html` 里 `id="about"` 的区块。
+
+## 视觉与交互（2026-12-13 重构）
+
+- 首页整屏首屏：`assets/prism.webp`（棱镜光束图，已裁掉图中文字）作视觉中心，指针/触摸微动视差，巨大衬线标题压在光束下；角落导航只有「文章 / 搜索」，写文章与博主入口收在右下角小字。
+- 文章区编号展签（01/02…），标签筛选合并在文章区顶部；点赞/评论数为 0 不显示；页脚一行。
+- 编辑器极简：登录后只有标题 + 标签（可选一行）+ 正文 + 发布，slug 与摘要自动生成。
+- 彩虹母题只出现首屏光束与 hover 扫过两处；`prefers-reduced-motion` 时静止。

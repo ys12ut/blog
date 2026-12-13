@@ -14,58 +14,32 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
-<body>
-<div class="wrap" style="max-width:1180px">
-  <header class="page-head">
-    <div class="eyebrow">Write</div>
-    <h1 class="logo">写文章</h1>
-    <nav class="main">
-      <a href="index.html">首页</a><a href="tags.html">标签</a><a href="archive.html">归档</a><a href="search.html">搜索</a><a href="admin/">后台</a>
-    </nav>
-    <p style="color:var(--muted);margin-top:16px">这是单用户博客：仅博主本人登录后可写文章、发布到数据库；访客无需登录即可阅读、点赞、填昵称评论。</p>
-    <div id="auth-panel" class="auth-panel"></div>
-    <div id="my-posts"></div>
-  </header>
-  <main id="editor-main" style="display:none">
-    <div class="editor-grid">
-      <div>
-        <div class="field"><label>标题 title</label><input id="f-title" placeholder="文章标题"></div>
-        <div class="field"><label>slug（英文短名，决定文件名）</label><input id="f-slug" placeholder="my-new-post"></div>
-        <div class="field"><label>日期 date</label><input id="f-date" type="date"></div>
-        <div class="field"><label>标签 tags（逗号分隔）</label><input id="f-tags" placeholder="技术, 摇滚"></div>
-        <div class="field"><label>摘要 excerpt</label><input id="f-excerpt" placeholder="一句话摘要，显示在首页卡片和 RSS 里"></div>
-        <div class="field"><label>正文 Markdown</label><textarea id="f-body" placeholder="## 小标题&#10;&#10;正文……支持 **加粗**、`代码`、> 引用、列表、```代码块```"></textarea></div>
-      </div>
-      <div>
-        <div class="field"><label>实时预览 preview</label>
-          <article class="preview-pane post" style="padding-top:26px">
-            <div class="meta" id="pv-meta"></div>
-            <h1 id="pv-title" style="font-size:32px">标题预览</h1>
-            <div class="body" id="pv-body"></div>
-          </article>
-        </div>
-      </div>
-    </div>
+<body class="page">
+<div class="corner-nav">
+  <a class="brand" href="index.html"><img src="assets/prism.webp" alt=""><span>笼中橘猫</span></a>
+  <nav class="main"><a href="index.html#posts">文章</a><a href="search.html">搜索</a></nav>
+</div>
+<main class="wrap" style="max-width:880px">
+  <div class="page-eyebrow">Write</div><h1 class="page-title">写文章</h1>
+  <div id="auth-panel" class="auth-panel"></div>
+  <div id="editor-main" style="display:none;margin-top:36px">
+    <input id="f-title" class="write-title" placeholder="标题" autocomplete="off">
+    <input id="f-tags" class="write-tags" placeholder="标签（可选，逗号分隔）" autocomplete="off">
+    <textarea id="f-body" class="write-body" placeholder="正文，支持 Markdown…"></textarea>
     <div class="btn-row">
-      <button class="btn primary" id="btn-publish">发布到数据库</button>
-      <label class="pub-check"><input type="checkbox" id="f-published" checked> 公开发布（取消=存草稿）</label>
+      <button class="btn primary" id="btn-publish">发布</button>
       <span class="like-tip" id="publish-tip"></span>
     </div>
-    <div class="btn-row">
-      <button class="btn" id="btn-md">下载 .md（放进 _posts/）</button>
-      <button class="btn" id="btn-html">下载文章 HTML（放进 posts/）</button>
-      <button class="btn" id="btn-entry">生成 posts.js 条目</button>
-      <button class="btn" id="btn-clear">清空草稿</button>
-    </div>
-    <textarea class="output-box" id="output" readonly placeholder="生成的 posts.js 条目会出现在这里，复制粘贴进 assets/posts.js 的数组里即可。"></textarea>
-  </main>
+    <input id="f-slug" type="hidden"><input id="f-date" type="hidden">
+    <input id="f-excerpt" type="hidden"><input id="f-published" type="checkbox" checked hidden>
+  </div>
+  <div id="my-posts"></div>
   <footer class="site">
-    <p>© <span id="year"></span> 笼中橘猫 · 单用户博客 · Supabase 后端</p>
-    <p class="stats">总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
+    <span>© <span id="year"></span> 笼中橘猫</span>
+    <span><a href="feed.xml">RSS</a> · <span data-auth-slot></span></span>
   </footer>
-</div>
+</main>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
-<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -95,10 +69,6 @@
   function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function render() {
     var d = data();
-    $("pv-title").textContent = d.title;
-    $("pv-meta").textContent = d.date + " · " + d.slug + (d.tags.length ? " · " + d.tags.map(function (t) { return "#" + t; }).join(" ") : "");
-    $("pv-body").innerHTML = window.marked ? marked.parse(d.body || "*（正文预览）*") : "<p>" + esc(d.body) + "</p>";
-    if (window.hljs) document.querySelectorAll("#pv-body pre code").forEach(function (el) { hljs.highlightElement(el); });
     try {
       var draft = {}; fields.forEach(function (id) { draft[id] = $(id).value; });
       localStorage.setItem("blog-draft", JSON.stringify(draft));
@@ -107,66 +77,6 @@
   fields.forEach(function (id) { $(id).addEventListener("input", render); });
   render();
 
-  function download(name, text, type) {
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" }));
-    a.download = name; a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-  }
-  function frontmatter(d) {
-    return "---\ntitle: " + d.title + "\ndate: " + d.date + "\ntags: [" + d.tags.join(", ") + "]\nexcerpt: " + d.excerpt + "\n---\n\n" + d.body + "\n";
-  }
-  $("btn-md").addEventListener("click", function () { var d = data(); download(d.slug + ".md", frontmatter(d)); });
-  $("btn-entry").addEventListener("click", function () {
-    var d = data();
-    var entry = "{\n  slug: " + JSON.stringify(d.slug) + ",\n  title: " + JSON.stringify(d.title) +
-      ",\n  date: " + JSON.stringify(d.date) + ",\n  tags: " + JSON.stringify(d.tags) +
-      ",\n  excerpt: " + JSON.stringify(d.excerpt) + ",\n  url: " + JSON.stringify("posts/" + d.slug + ".html") + "\n}";
-    $("output").value = entry;
-    if (navigator.clipboard) navigator.clipboard.writeText(entry);
-  });
-  $("btn-clear").addEventListener("click", function () {
-    if (!confirm("清空当前草稿？")) return;
-    fields.forEach(function (id) { $(id).value = id === "f-date" ? new Date().toISOString().slice(0, 10) : ""; });
-    try { localStorage.removeItem("blog-draft"); } catch (e) {}
-    render();
-  });
-  $("btn-html").addEventListener("click", function () {
-    var d = data();
-    var bodyHtml = window.marked ? marked.parse(d.body) : "<p>" + esc(d.body) + "</p>";
-    var tagLinks = d.tags.map(function (t) { return '<a class="tag" href="../tags.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + "</a>"; }).join(" ");
-    var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
-      '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
-      "<title>" + esc(d.title) + " · 笼中橘猫的博客</title>\n" +
-      '<meta name="description" content="' + esc(d.excerpt) + '">\n' +
-      '<link rel="canonical" href="https://ys12ut.github.io/blog/posts/' + d.slug + '.html">\n' +
-      '<meta property="og:type" content="article">\n<meta property="og:title" content="' + esc(d.title) + ' · 笼中橘猫的博客">\n' +
-      '<meta property="og:description" content="' + esc(d.excerpt) + '">\n' +
-      '<meta property="og:url" content="https://ys12ut.github.io/blog/posts/' + d.slug + '.html">\n' +
-      '<meta property="article:published_time" content="' + d.date + '">\n' +
-      '<link rel="alternate" type="application/rss+xml" title="笼中橘猫的博客 RSS" href="https://ys12ut.github.io/blog/feed.xml">\n' +
-      '<link rel="icon" href="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><text y=\'.9em\' font-size=\'90\'>🐱</text></svg>">\n' +
-      '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">\n' +
-      '<link rel="stylesheet" href="../assets/style.css">\n' +
-      '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">\n' +
-      '<script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}<\/script>\n</head>\n<body>\n' +
-      '<div class="wrap">\n  <header class="page-head" style="padding-bottom:0"><nav class="main"><a href="../index.html">首页</a><a href="../tags.html">标签</a><a href="../archive.html">归档</a><a href="../search.html">搜索</a><a href="../editor.html">写文章</a><a href="../feed.xml">RSS</a></nav></header>\n  <article class="post" style="padding-top:36px">\n    <div class="meta">' + d.date + " · " + d.slug + " · " + tagLinks + ' · 阅读 <b id="busuanzi_value_page_pv">…</b></div>\n' +
-      "    <h1>" + esc(d.title) + '</h1>\n    <div class="body">\n' + bodyHtml + "    </div>\n" +
-      '    <div class="like-row"><button class="btn like-btn" id="like-btn" disabled>♡ 点赞 <b id="like-count">…</b></button><span class="like-tip" id="like-tip"></span></div>\n' +
-      '    <a class="back-link" href="../index.html">← 返回首页</a>\n' +
-      '    <section class="comments"><h2>评论 <span id="comment-count"></span></h2><div id="comment-list"></div><div id="comment-box" style="margin-top:20px"></div></section>\n  </article>\n' +
-      '  <footer class="site">\n    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>\n' +
-      '    <p class="stats">总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>\n  </footer>\n</div>\n' +
-      '<script>document.getElementById("year").textContent=new Date().getFullYear();<\/script>\n' +
-      '<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"><\/script>\n' +
-      '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"><\/script>\n' +
-      '<script>if(window.hljs)hljs.highlightAll();<\/script>\n' +
-      '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>\n' +
-      '<script src="../assets/supabase.js"><\/script>\n' +
-      '<script src="../assets/main.js"><\/script>\n' +
-      '<script>BlogDB.mountEngagement(' + JSON.stringify(d.slug) + ');<\/script>\n</body>\n</html>\n';
-    download(d.slug + ".html", html, "text/html;charset=utf-8");
-  });
 })();
 </script>
 <script>
@@ -178,7 +88,7 @@
 
   function renderAuth() {
     var panel = $("auth-panel");
-    if (!window.sb) { panel.innerHTML = '<div class="empty-tip">Supabase 未加载，只能用静态发布</div>'; return; }
+    if (!window.sb) { panel.innerHTML = '<div class="empty-tip">服务未加载，稍后再试</div>'; return; }
     $("editor-main").style.display = user ? "" : "none";
     if (user) {
       panel.innerHTML = '<span class="auth-who">' + esc(user.email) + '</span>' +
@@ -187,7 +97,7 @@
       loadMyPosts();
     } else {
       panel.innerHTML =
-        '<p class="like-tip" style="margin:0 0 10px">仅博主登录（访客不用登录，阅读/点赞/评论都不需要账号）</p>' +
+        '<p class="like-tip" style="margin:0 0 10px">仅博主登录</p>' +
         '<div class="auth-form" id="auth">' +
         '<input id="auth-email" type="email" placeholder="邮箱" autocomplete="email">' +
         '<input id="auth-pass" type="password" placeholder="博主密码" autocomplete="current-password">' +
@@ -207,7 +117,7 @@
     var box = $("my-posts");
     if (res.error) { box.innerHTML = '<div class="empty-tip">读取我的文章失败：' + esc(res.error.message) + '（表可能未建）</div>'; return; }
     if (!res.data.length) { box.innerHTML = '<div class="empty-tip">数据库里还没有你的文章，写一篇发布吧</div>'; return; }
-    box.innerHTML = '<h2 class="section" style="margin-top:28px">我的文章（数据库）</h2>' + res.data.map(function (p) {
+    box.innerHTML = '<div class="section-label">我的文章</div>' + res.data.map(function (p) {
       return '<div class="my-post"><a href="post.html?slug=' + encodeURIComponent(p.slug) + '">' + esc(p.title) + "</a>" +
         '<span class="meta">' + esc((p.created_at || "").slice(0, 10)) + (p.published ? " · 已发布" : " · 草稿") + "</span>" +
         '<button class="btn small" data-edit="' + p.id + '">编辑</button>' +
@@ -222,7 +132,7 @@
         $("f-tags").value = (p.tags || []).join(", "); $("f-excerpt").value = p.excerpt || "";
         $("f-body").value = p.content || ""; $("f-published").checked = !!p.published;
         $("f-title").dispatchEvent(new Event("input"));
-        tip("已载入《" + p.title + "》，改完点「发布到数据库」即更新", true);
+        tip("已载入《" + p.title + "》，改完点「发布」即更新", true);
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
@@ -239,7 +149,12 @@
     if (!user) return tip("请先在上方登录");
     var title = $("f-title").value.trim();
     var slug = $("f-slug").value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
-    if (!title || !slug) return tip("标题和 slug 必填（slug 用英文）");
+    if (!slug) { var d=new Date(),pad=function(n){return String(n).padStart(2,"0")};
+      slug = "post-" + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+      $("f-slug").value = slug; }
+    if (!title) return tip("先写个标题");
+    if (!$("f-excerpt").value.trim())
+      $("f-excerpt").value = $("f-body").value.replace(/[#>*`\[\]()!-]/g,"").replace(/\s+/g," ").trim().slice(0,90);
     var payload = {
       slug: slug, title: title, content: $("f-body").value,
       excerpt: $("f-excerpt").value.trim(),
@@ -251,7 +166,7 @@
       ? await sb.from("posts").update(payload).eq("id", editingId).select().single()
       : await sb.from("posts").insert(payload).select().single();
     $("btn-publish").disabled = false;
-    if (res.error) return tip("发布失败：" + res.error.message + (/duplicate|unique/i.test(res.error.message) ? "（slug 已被占用，换一个）" : ""));
+    if (res.error) return tip("发布失败：" + res.error.message + (/duplicate|unique/i.test(res.error.message) ? "（换个标题再发）" : ""));
     editingId = res.data.id;
     tip((payload.published ? "已发布！" : "已存草稿") + " 查看：post.html?slug=" + slug, true);
     loadMyPosts();
