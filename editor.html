@@ -7,19 +7,20 @@
 <title>写文章 · 笼中橘猫的博客</title>
 <meta name="description" content="博主专属 Markdown 编辑器：登录后直接发布到 Supabase 数据库。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
-<canvas id="bg-canvas"></canvas>
-<div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>
 <div class="wrap" style="max-width:1180px">
   <header class="page-head">
-    <div class="terminal-line">vim ~/posts/new-post.md</div>
+    <div class="eyebrow">Write</div>
     <h1 class="logo">写文章</h1>
     <nav class="main">
-      <a href="index.html">~/首页</a><a href="tags.html">~/标签</a><a href="archive.html">~/归档</a><a href="search.html">~/搜索</a><a href="admin/">~/Decap后台</a>
+      <a href="index.html">首页</a><a href="tags.html">标签</a><a href="archive.html">归档</a><a href="search.html">搜索</a><a href="admin/">后台</a>
     </nav>
     <p style="color:var(--muted);margin-top:16px">这是单用户博客：仅博主本人登录后可写文章、发布到数据库；访客无需登录即可阅读、点赞、填昵称评论。</p>
     <div id="auth-panel" class="auth-panel"></div>
@@ -46,21 +47,21 @@
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn primary" id="btn-publish">🚀 发布到数据库</button>
+      <button class="btn primary" id="btn-publish">发布到数据库</button>
       <label class="pub-check"><input type="checkbox" id="f-published" checked> 公开发布（取消=存草稿）</label>
       <span class="like-tip" id="publish-tip"></span>
     </div>
     <div class="btn-row">
-      <button class="btn" id="btn-md">⬇ 下载 .md（放进 _posts/）</button>
-      <button class="btn" id="btn-html">⬇ 下载文章 HTML（放进 posts/）</button>
-      <button class="btn" id="btn-entry">📋 生成 posts.js 条目</button>
-      <button class="btn" id="btn-clear">🗑 清空草稿</button>
+      <button class="btn" id="btn-md">下载 .md（放进 _posts/）</button>
+      <button class="btn" id="btn-html">下载文章 HTML（放进 posts/）</button>
+      <button class="btn" id="btn-entry">生成 posts.js 条目</button>
+      <button class="btn" id="btn-clear">清空草稿</button>
     </div>
     <textarea class="output-box" id="output" readonly placeholder="生成的 posts.js 条目会出现在这里，复制粘贴进 assets/posts.js 的数组里即可。"></textarea>
   </main>
   <footer class="site">
     <p>© <span id="year"></span> 笼中橘猫 · 单用户博客 · Supabase 后端</p>
-    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
+    <p class="stats">总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
   </footer>
 </div>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
@@ -95,7 +96,7 @@
   function render() {
     var d = data();
     $("pv-title").textContent = d.title;
-    $("pv-meta").textContent = d.date + " · ~/posts/" + d.slug + (d.tags.length ? " · " + d.tags.map(function (t) { return "#" + t; }).join(" ") : "");
+    $("pv-meta").textContent = d.date + " · " + d.slug + (d.tags.length ? " · " + d.tags.map(function (t) { return "#" + t; }).join(" ") : "");
     $("pv-body").innerHTML = window.marked ? marked.parse(d.body || "*（正文预览）*") : "<p>" + esc(d.body) + "</p>";
     if (window.hljs) document.querySelectorAll("#pv-body pre code").forEach(function (el) { hljs.highlightElement(el); });
     try {
@@ -145,17 +146,17 @@
       '<meta property="article:published_time" content="' + d.date + '">\n' +
       '<link rel="alternate" type="application/rss+xml" title="笼中橘猫的博客 RSS" href="https://ys12ut.github.io/blog/feed.xml">\n' +
       '<link rel="icon" href="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><text y=\'.9em\' font-size=\'90\'>🐱</text></svg>">\n' +
+      '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">\n' +
       '<link rel="stylesheet" href="../assets/style.css">\n' +
-      '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">\n' +
+      '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">\n' +
       '<script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}<\/script>\n</head>\n<body>\n' +
-      '<canvas id="bg-canvas"></canvas>\n<div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>\n' +
-      '<div class="wrap">\n  <article class="post">\n    <div class="meta">' + d.date + " · ~/posts/" + d.slug + " · " + tagLinks + ' · 👀 <b id="busuanzi_value_page_pv">…</b></div>\n' +
+      '<div class="wrap">\n  <header class="page-head" style="padding-bottom:0"><nav class="main"><a href="../index.html">首页</a><a href="../tags.html">标签</a><a href="../archive.html">归档</a><a href="../search.html">搜索</a><a href="../editor.html">写文章</a><a href="../feed.xml">RSS</a></nav></header>\n  <article class="post" style="padding-top:36px">\n    <div class="meta">' + d.date + " · " + d.slug + " · " + tagLinks + ' · 阅读 <b id="busuanzi_value_page_pv">…</b></div>\n' +
       "    <h1>" + esc(d.title) + '</h1>\n    <div class="body">\n' + bodyHtml + "    </div>\n" +
       '    <div class="like-row"><button class="btn like-btn" id="like-btn" disabled>♡ 点赞 <b id="like-count">…</b></button><span class="like-tip" id="like-tip"></span></div>\n' +
-      '    <a class="back-link" href="../index.html">← cd .. 返回首页</a>\n' +
+      '    <a class="back-link" href="../index.html">← 返回首页</a>\n' +
       '    <section class="comments"><h2>评论 <span id="comment-count"></span></h2><div id="comment-list"></div><div id="comment-box" style="margin-top:20px"></div></section>\n  </article>\n' +
       '  <footer class="site">\n    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>\n' +
-      '    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>\n  </footer>\n</div>\n' +
+      '    <p class="stats">总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>\n  </footer>\n</div>\n' +
       '<script>document.getElementById("year").textContent=new Date().getFullYear();<\/script>\n' +
       '<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"><\/script>\n' +
       '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"><\/script>\n' +
@@ -173,20 +174,20 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var esc = BlogDB.esc, user = null, editingId = null;
-  function tip(msg, ok) { var t = $("publish-tip"); t.textContent = msg; t.style.color = ok ? "var(--cyan)" : "var(--pink)"; }
+  function tip(msg, ok) { var t = $("publish-tip"); t.textContent = msg; t.style.color = ok ? "var(--text)" : "#e66"; }
 
   function renderAuth() {
     var panel = $("auth-panel");
     if (!window.sb) { panel.innerHTML = '<div class="empty-tip">Supabase 未加载，只能用静态发布</div>'; return; }
     $("editor-main").style.display = user ? "" : "none";
     if (user) {
-      panel.innerHTML = '<span class="auth-who">👤 ' + esc(user.email) + '</span>' +
+      panel.innerHTML = '<span class="auth-who">' + esc(user.email) + '</span>' +
         '<button class="btn" id="btn-logout">退出登录</button>';
       $("btn-logout").addEventListener("click", async function () { await sb.auth.signOut(); });
       loadMyPosts();
     } else {
       panel.innerHTML =
-        '<p class="like-tip" style="margin:0 0 10px">🔐 仅博主登录（访客不用登录，阅读/点赞/评论都不需要账号）</p>' +
+        '<p class="like-tip" style="margin:0 0 10px">仅博主登录（访客不用登录，阅读/点赞/评论都不需要账号）</p>' +
         '<div class="auth-form" id="auth">' +
         '<input id="auth-email" type="email" placeholder="邮箱" autocomplete="email">' +
         '<input id="auth-pass" type="password" placeholder="博主密码" autocomplete="current-password">' +

@@ -15,23 +15,24 @@
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="笼中橘猫的博客 RSS" href="https://ys12ut.github.io/blog/feed.xml">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
-<canvas id="bg-canvas"></canvas>
-<div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>
 <div class="wrap">
 
-  <header class="page-head"><div class="terminal-line">ls ~/tags</div><h1 class="logo">标签</h1><nav class="main">
-      <a href="index.html">~/首页</a><a href="tags.html">~/标签</a><a href="archive.html">~/归档</a><a href="search.html">~/搜索</a><a href="editor.html">~/写文章</a><a href="index.html#about">~/关于我</a><a href="feed.xml">~/RSS</a>
+  <header class="page-head"><div class="eyebrow">Tags</div><h1 class="logo">标签</h1><nav class="main">
+      <a href="index.html">首页</a><a href="tags.html">标签</a><a href="archive.html">归档</a><a href="search.html">搜索</a><a href="editor.html">写文章</a><a href="index.html#about">关于我</a><a href="feed.xml">RSS</a>
     </nav></header>
   <main><h2 class="section">全部标签</h2><div class="tag-cloud" id="tag-cloud"></div>
   <div class="post-grid" id="post-grid"></div><div class="empty-tip" id="empty-tip" style="display:none">没有符合的文章，换个标签试试。</div></main>
 <footer class="site">
     <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>
-    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
-    <p>Made with <span class="heart">♥</span> and classic rock</p>
+    <p class="stats">总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
+    <p>CODE · ROCK · LIFE</p>
   </footer>
 </div>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>

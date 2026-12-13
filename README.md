@@ -3,6 +3,10 @@
 静态托管 + Supabase 动态后端：HTML + CSS + JS，**无构建步骤**，部署在 GitHub Pages，文章/评论/点赞存 Supabase：
 **https://ys12ut.github.io/blog/**（仓库 `ys12ut/blog`）
 
+## 视觉风格
+
+暗色棱镜极简：纯黑底（#0a0a0a）、白色思源宋体大标题、大量留白，唯一色彩是一道彩虹光谱细线（首页 SVG 棱镜：白光射入、光谱散出，缓慢呼吸）。文章列表为展签式一行行标题+日期，hover 时光谱线扫过。浅色模式为暖白纸面版同语言。
+
 ## 功能一览
 
 - 首页文章列表 + 站内搜索 + 标签筛选；独立的标签页 `tags.html`、归档页 `archive.html`、搜索页 `search.html`
