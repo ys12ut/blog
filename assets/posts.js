@@ -8,7 +8,7 @@ window.POSTS = [
       "随笔",
       "博客"
     ],
-    "excerpt": "笼中橘猫的个人博客开张了。写代码、听经典摇滚，顺便记录生活和远方。",
+    "excerpt": "笼中橘猫的个人博客开张了。写代码，听唱片。",
     "url": "posts/blog-opening.html"
   }
 ];
