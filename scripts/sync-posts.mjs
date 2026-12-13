@@ -29,7 +29,7 @@ function mdToHtml(md) {
   let html = "", inCode = false, codeLang = "", list = null;
   const inline = (t) => esc(t)
     .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2">')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color:var(--orange2)">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   const closeList = () => { if (list) { html += `</${list}>\n`; list = null; } };
@@ -77,19 +77,20 @@ function postPage(p, bodyHtml) {
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="笼中橘猫的博客 RSS" href="${BASE}feed.xml">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/style.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
-<canvas id="bg-canvas"></canvas>
-<div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>
 <div class="wrap">
   <header class="page-head" style="padding-bottom:0"><nav class="main">
-    <a href="../index.html">~/首页</a><a href="../tags.html">~/标签</a><a href="../archive.html">~/归档</a><a href="../search.html">~/搜索</a><a href="../editor.html">~/写文章</a><a href="../feed.xml">~/RSS</a>
+    <a href="../index.html">首页</a><a href="../tags.html">标签</a><a href="../archive.html">归档</a><a href="../search.html">搜索</a><a href="../editor.html">写文章</a><a href="../feed.xml">RSS</a>
   </nav></header>
   <article class="post" style="padding-top:36px">
-    <div class="meta">${p.date} · ~/posts/${p.slug} · ${tagLinks} · 👀 <b id="busuanzi_value_page_pv">…</b></div>
+    <div class="meta">${p.date} · ${tagLinks} · 阅读 <b id="busuanzi_value_page_pv">…</b></div>
     <h1>${esc(p.title)}</h1>
     <div class="body">
 ${bodyHtml}    </div>
@@ -97,7 +98,7 @@ ${bodyHtml}    </div>
       <button class="btn like-btn" id="like-btn" disabled>♡ 点赞 <b id="like-count">…</b></button>
       <span class="like-tip" id="like-tip"></span>
     </div>
-    <a class="back-link" href="../index.html">← cd .. 返回首页</a>
+    <a class="back-link" href="../index.html">← 返回首页</a>
     <section class="comments">
       <h2>评论 <span id="comment-count"></span></h2>
       <div id="comment-list"><div class="empty-tip">加载评论…</div></div>
@@ -106,7 +107,7 @@ ${bodyHtml}    </div>
   </article>
   <footer class="site">
     <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>
-    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
+    <p class="stats">总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
   </footer>
 </div>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
