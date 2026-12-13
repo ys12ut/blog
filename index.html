@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>笼中橘猫的博客</title>
+<meta name="description" content="笼中橘猫的个人博客：一个开发者写代码、听经典摇滚、记录生活的地方。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="grid-overlay"></div>
+<div class="glow-orb orb-a"></div>
+<div class="glow-orb orb-b"></div>
+<div class="scanlines"></div>
+
+<div class="wrap">
+  <header class="site">
+    <div class="terminal-line">whoami → 笼中橘猫</div>
+    <h1 class="logo">笼中橘猫</h1>
+    <div class="typewriter"><span class="typed"></span><span class="cursor"></span></div>
+    <div class="equalizer" aria-hidden="true"></div>
+    <nav class="main">
+      <a href="#posts">~/文章</a>
+      <a href="#about">~/关于我</a>
+    </nav>
+  </header>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span><b>CODE</b> · ROCK · LIFE · TRAVEL ·</span>
+      <span>经典摇滚 <b>CLASSIC ROCK</b> · 开发者 <b>DEVELOPER</b> ·</span>
+      <span><b>CODE</b> · ROCK · LIFE · TRAVEL ·</span>
+      <span>经典摇滚 <b>CLASSIC ROCK</b> · 开发者 <b>DEVELOPER</b> ·</span>
+    </div>
+  </div>
+
+  <main>
+    <section id="posts">
+      <h2 class="section">最新文章</h2>
+      <div class="post-grid" id="post-grid"><!-- 由 assets/main.js 根据 assets/posts.js 渲染 --></div>
+      <noscript><p style="color:var(--muted)">需要启用 JavaScript 才能看到文章列表，或直接打开 <a href="posts/blog-opening.html" style="color:var(--orange2)">《博客开张》</a>。</p></noscript>
+    </section>
+
+    <section id="about">
+      <h2 class="section">关于我</h2>
+      <div class="about reveal">
+        <p>你好，我是<strong>笼中橘猫</strong>，一名开发者。</p>
+        <p>白天和代码打交道，晚上听<strong>经典摇滚</strong>——从 Led Zeppelin 到 Pink Floyd，老歌越听越有味道。</p>
+        <p>这个博客用来记录技术笔记、生活碎片和旅行计划。正在筹备一趟意大利之行，罗马、佛罗伦萨、米兰，去看《最后的晚餐》，也去找找有没有现场演出。</p>
+        <p>不定期更新，欢迎常来坐坐。🐱</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on Cloudflare Pages</p>
+    <p>Made with <span class="heart">♥</span> and classic rock</p>
+  </footer>
+</div>
+
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+<script src="assets/posts.js"></script>
+<script src="assets/main.js"></script>
+</body>
+</html>
