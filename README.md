@@ -10,8 +10,8 @@
 - 访问统计：不蒜子（总访问量 / 访客数，页脚显示；文章页另有单页阅读量）
 - 深色 / 浅色主题切换（右上角按钮，localStorage 保存）、阅读进度条、代码高亮（highlight.js CDN）
 - **动态后端（Supabase）**：首页/标签/归档/搜索优先读数据库文章（失败回退静态 `posts.js`）；`post.html?slug=` 动态文章页带评论 + 点赞；`editor.html` 登录后可直接发布/编辑/删除自己的文章
-- 评论：动态文章页用 Supabase 评论（登录后发表）；静态文章页保留 Giscus 占位
-- 写文章：本地编辑器 `editor.html`（免登录）+ Decap CMS 后台 `admin/`（需 OAuth 代理，见下）
+- 评论/点赞：动态与静态文章页统一走 Supabase；访客免登录，填昵称即可评论，点赞按浏览器去重
+- 写文章：`editor.html` 仅博主登录后可见编辑/发布（单用户博客，无访客账号）；Decap CMS 后台 `admin/` 为备选（需 OAuth 代理，见下）
 
 ## 目录结构
 
@@ -19,7 +19,7 @@
 blog/
 ├── index.html              # 首页
 ├── tags.html / archive.html / search.html
-├── editor.html             # Markdown 编辑器（登录后直发数据库 / 免登录下载文件）
+├── editor.html             # 博主专属编辑器（登录后直发数据库）
 ├── post.html               # 动态文章页 post.html?slug=（评论+点赞）
 ├── supabase/schema.sql     # 建表 + RLS 策略（SQL Editor 运行一次）
 ├── admin/                  # Decap CMS 后台（index.html + config.yml）
@@ -45,16 +45,16 @@ python3 -m http.server 8000
 
 - 项目：`https://mbzckfqoyyjvxfrarmge.supabase.co`（配置在 `assets/supabase.js`，anon key 为公开前端 key，靠 RLS 保护）
 - **首次使用必做**：Supabase Dashboard → SQL Editor → 粘贴运行 `supabase/schema.sql`（建 `posts/comments/likes` 表 + RLS + 种入开张文章）。表未建时站点自动回退纯静态，不报错。
-- Auth：邮箱+密码注册/登录（`editor.html` 顶部）。若开了邮箱确认，注册后需点确认邮件。建议在 Dashboard → Authentication 里把 Site URL 设为 `https://ys12ut.github.io/blog/`。
-- 权限：已发布文章所有人可读；只能增删改自己的文章/评论；点赞按浏览器 visitor_id 去重，可取消。
+- Auth（单用户）：全站只有一个博主账号，在 Dashboard → Authentication → Users 手动创建，并关闭 Email provider 的「Allow new users to sign up」；前端只有博主登录入口（`editor.html` 顶部），访客无需任何账号。Site URL 建议设为 `https://ys12ut.github.io/blog/`。
+- 权限：已发布文章所有人可读；仅博主可增删改文章、可删任何评论；访客填昵称免登录评论（昵称/正文限长）；点赞按浏览器 visitor_id 去重，可取消。
 
 ## 如何加一篇文章（四种方式）
 
 ### 方式零：登录直发（推荐）
-打开 `editor.html` → 注册/登录 → 写完点「🚀 发布到数据库」，首页立刻可见；「我的文章」里可编辑/删除。
+打开 `editor.html` → 博主邮箱+密码登录 → 写完点「🚀 发布到数据库」，首页立刻可见；「我的文章」里可编辑/删除。未登录时编辑器只显示登录框。
 
 
-### 方式一：本地编辑器（最省事，免登录）
+### 方式一：编辑器下载文件（博主登录后）
 
 1. 打开线上或本地的 `editor.html`，填标题 / slug / 日期 / 标签 / 摘要，正文写 Markdown，右侧实时预览（草稿自动存浏览器）。
 2. 点「下载 .md」，把文件放进仓库 `_posts/` 目录。
@@ -85,14 +85,9 @@ git add -A && git commit -m "new post" && git push
 
 注意：Decap 在线发布只会把 .md 提交到 `_posts/`，**不会**自动生成文章 HTML / RSS。发布后仍需本地（或用 GitHub Actions）运行 `node scripts/sync-posts.mjs` 再 push 一次。
 
-## Giscus 评论配置
+## 评论与点赞
 
-文章页底部已预置 Giscus，占位符在每篇文章页的 `window.GISCUS_CONFIG` 里（同步脚本模板中也有一份，改一处后重新同步即可全站生效）。启用步骤：
-
-1. 仓库 `ys12ut/blog` → Settings → General → Features，勾选 **Discussions**。
-2. 安装 [giscus GitHub App](https://github.com/apps/giscus) 并授权该仓库。
-3. 打开 https://giscus.app/zh-CN ，输入仓库名 `ys12ut/blog`，分类选 **Announcements**，页面会生成带 `data-repo-id` 和 `data-category-id` 的脚本。
-4. 把这两个 ID 分别填到 `scripts/sync-posts.mjs` 模板里的 `REPLACE_WITH_REPO_ID` / `REPLACE_WITH_CATEGORY_ID`，运行 `node scripts/sync-posts.mjs` 重新生成全部文章页，push 上线。填好前文章页会显示「评论系统待配置」提示，不会报错。
+动态页 `post.html` 与静态文章页共用 `BlogDB.mountEngagement(slug)`：访客填昵称即可评论（存 `comments` 表，`author_id` 为空），博主登录后评论带「博主」徽标且可删任何评论；点赞存 `likes` 表。需在 SQL Editor 运行最新 `supabase/schema.sql` 中的 comments 策略。
 
 ## 部署
 

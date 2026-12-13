@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>写文章 · 笼中橘猫的博客</title>
-<meta name="description" content="本地 Markdown 编辑器：写完一键生成文章 HTML、Markdown 源文件和 posts.js 条目。">
+<meta name="description" content="博主专属 Markdown 编辑器：登录后直接发布到 Supabase 数据库。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
@@ -21,11 +21,11 @@
     <nav class="main">
       <a href="index.html">~/首页</a><a href="tags.html">~/标签</a><a href="archive.html">~/归档</a><a href="search.html">~/搜索</a><a href="admin/">~/Decap后台</a>
     </nav>
-    <p style="color:var(--muted);margin-top:16px">登录 Supabase 后可直接发布到数据库，首页实时可见；也可以不登录，用下载 .md / HTML 的静态方式发布。草稿自动存浏览器。</p>
+    <p style="color:var(--muted);margin-top:16px">这是单用户博客：仅博主本人登录后可写文章、发布到数据库；访客无需登录即可阅读、点赞、填昵称评论。</p>
     <div id="auth-panel" class="auth-panel"></div>
     <div id="my-posts"></div>
   </header>
-  <main>
+  <main id="editor-main" style="display:none">
     <div class="editor-grid">
       <div>
         <div class="field"><label>标题 title</label><input id="f-title" placeholder="文章标题"></div>
@@ -59,7 +59,7 @@
     <textarea class="output-box" id="output" readonly placeholder="生成的 posts.js 条目会出现在这里，复制粘贴进 assets/posts.js 的数组里即可。"></textarea>
   </main>
   <footer class="site">
-    <p>© <span id="year"></span> 笼中橘猫 · 本地编辑器，内容不上传任何服务器</p>
+    <p>© <span id="year"></span> 笼中橘猫 · 单用户博客 · Supabase 后端</p>
     <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
   </footer>
 </div>
@@ -151,111 +151,19 @@
       '<canvas id="bg-canvas"></canvas>\n<div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>\n' +
       '<div class="wrap">\n  <article class="post">\n    <div class="meta">' + d.date + " · ~/posts/" + d.slug + " · " + tagLinks + ' · 👀 <b id="busuanzi_value_page_pv">…</b></div>\n' +
       "    <h1>" + esc(d.title) + '</h1>\n    <div class="body">\n' + bodyHtml + "    </div>\n" +
+      '    <div class="like-row"><button class="btn like-btn" id="like-btn" disabled>♡ 点赞 <b id="like-count">…</b></button><span class="like-tip" id="like-tip"></span></div>\n' +
       '    <a class="back-link" href="../index.html">← cd .. 返回首页</a>\n' +
-      '    <section class="comments"><h2>评论</h2><div id="giscus-comments"></div></section>\n  </article>\n' +
+      '    <section class="comments"><h2>评论 <span id="comment-count"></span></h2><div id="comment-list"></div><div id="comment-box" style="margin-top:20px"></div></section>\n  </article>\n' +
       '  <footer class="site">\n    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>\n' +
       '    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>\n  </footer>\n</div>\n' +
       '<script>document.getElementById("year").textContent=new Date().getFullYear();<\/script>\n' +
-      '<script>window.GISCUS_CONFIG={repo:"ys12ut/blog",repoId:"REPLACE_WITH_REPO_ID",category:"Announcements",categoryId:"REPLACE_WITH_CATEGORY_ID"};<\/script>\n' +
       '<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"><\/script>\n' +
       '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"><\/script>\n' +
       '<script>if(window.hljs)hljs.highlightAll();<\/script>\n' +
-      '<script src="../assets/main.js"><\/script>\n<script>
-// ===== Supabase Auth + 直接发布/管理 =====
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var esc = BlogDB.esc, user = null, editingId = null;
-  function tip(msg, ok) { var t = $("publish-tip"); t.textContent = msg; t.style.color = ok ? "var(--cyan)" : "var(--pink)"; }
-
-  function renderAuth() {
-    var panel = $("auth-panel");
-    if (!window.sb) { panel.innerHTML = '<div class="empty-tip">Supabase 未加载，只能用静态发布</div>'; return; }
-    if (user) {
-      panel.innerHTML = '<span class="auth-who">👤 ' + esc(user.email) + '</span>' +
-        '<button class="btn" id="btn-logout">退出登录</button>';
-      $("btn-logout").addEventListener("click", async function () { await sb.auth.signOut(); });
-      loadMyPosts();
-    } else {
-      panel.innerHTML =
-        '<div class="auth-form" id="auth">' +
-        '<input id="auth-email" type="email" placeholder="邮箱" autocomplete="email">' +
-        '<input id="auth-pass" type="password" placeholder="密码（至少6位）" autocomplete="current-password">' +
-        '<button class="btn primary" id="btn-login">登录</button>' +
-        '<button class="btn" id="btn-register">注册</button>' +
-        '<span class="like-tip" id="auth-tip"></span></div>';
-      $("btn-login").addEventListener("click", async function () {
-        var r = await sb.auth.signInWithPassword({ email: $("auth-email").value.trim(), password: $("auth-pass").value });
-        $("auth-tip").textContent = r.error ? "登录失败：" + r.error.message : "登录成功";
-      });
-      $("btn-register").addEventListener("click", async function () {
-        var r = await sb.auth.signUp({ email: $("auth-email").value.trim(), password: $("auth-pass").value });
-        $("auth-tip").textContent = r.error ? "注册失败：" + r.error.message
-          : (r.data.session ? "注册并登录成功" : "注册成功，请去邮箱点确认链接后再登录");
-      });
-      $("my-posts").innerHTML = "";
-    }
-  }
-  async function loadMyPosts() {
-    if (!user) return;
-    var res = await sb.from("posts").select("id,slug,title,published,created_at,excerpt,tags,content")
-      .eq("author_id", user.id).order("created_at", { ascending: false });
-    var box = $("my-posts");
-    if (res.error) { box.innerHTML = '<div class="empty-tip">读取我的文章失败：' + esc(res.error.message) + '（表可能未建）</div>'; return; }
-    if (!res.data.length) { box.innerHTML = '<div class="empty-tip">数据库里还没有你的文章，写一篇发布吧</div>'; return; }
-    box.innerHTML = '<h2 class="section" style="margin-top:28px">我的文章（数据库）</h2>' + res.data.map(function (p) {
-      return '<div class="my-post"><a href="post.html?slug=' + encodeURIComponent(p.slug) + '">' + esc(p.title) + "</a>" +
-        '<span class="meta">' + esc((p.created_at || "").slice(0, 10)) + (p.published ? " · 已发布" : " · 草稿") + "</span>" +
-        '<button class="btn small" data-edit="' + p.id + '">编辑</button>' +
-        '<button class="btn small danger" data-del="' + p.id + '">删除</button></div>';
-    }).join("");
-    box.querySelectorAll("[data-edit]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var p = res.data.filter(function (x) { return String(x.id) === b.getAttribute("data-edit"); })[0];
-        if (!p) return;
-        editingId = p.id;
-        $("f-title").value = p.title; $("f-slug").value = p.slug;
-        $("f-tags").value = (p.tags || []).join(", "); $("f-excerpt").value = p.excerpt || "";
-        $("f-body").value = p.content || ""; $("f-published").checked = !!p.published;
-        $("f-title").dispatchEvent(new Event("input"));
-        tip("已载入《" + p.title + "》，改完点「发布到数据库」即更新", true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    });
-    box.querySelectorAll("[data-del]").forEach(function (b) {
-      b.addEventListener("click", async function () {
-        if (!confirm("确定删除这篇文章？")) return;
-        var r = await sb.from("posts").delete().eq("id", b.getAttribute("data-del"));
-        if (r.error) tip("删除失败：" + r.error.message); else { tip("已删除", true); loadMyPosts(); }
-      });
-    });
-  }
-  $("btn-publish").addEventListener("click", async function () {
-    if (!window.sb) return tip("Supabase 未加载");
-    if (!user) return tip("请先在上方登录");
-    var title = $("f-title").value.trim();
-    var slug = $("f-slug").value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
-    if (!title || !slug) return tip("标题和 slug 必填（slug 用英文）");
-    var payload = {
-      slug: slug, title: title, content: $("f-body").value,
-      excerpt: $("f-excerpt").value.trim(),
-      tags: $("f-tags").value.split(/[,，]/).map(function (t) { return t.trim(); }).filter(Boolean),
-      author_id: user.id, published: $("f-published").checked
-    };
-    $("btn-publish").disabled = true;
-    var res = editingId
-      ? await sb.from("posts").update(payload).eq("id", editingId).select().single()
-      : await sb.from("posts").insert(payload).select().single();
-    $("btn-publish").disabled = false;
-    if (res.error) return tip("发布失败：" + res.error.message + (/duplicate|unique/i.test(res.error.message) ? "（slug 已被占用，换一个）" : ""));
-    editingId = res.data.id;
-    tip((payload.published ? "已发布！" : "已存草稿") + " 查看：post.html?slug=" + slug, true);
-    loadMyPosts();
-  });
-  document.addEventListener("blog-auth", function (e) { user = e.detail.user; renderAuth(); });
-  BlogDB.currentUser().then(function (u) { user = u; renderAuth(); });
-})();
-</script>
-</body>\n</html>\n';
+      '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>\n' +
+      '<script src="../assets/supabase.js"><\/script>\n' +
+      '<script src="../assets/main.js"><\/script>\n' +
+      '<script>BlogDB.mountEngagement(' + JSON.stringify(d.slug) + ');<\/script>\n</body>\n</html>\n';
     download(d.slug + ".html", html, "text/html;charset=utf-8");
   });
 })();
@@ -270,6 +178,7 @@
   function renderAuth() {
     var panel = $("auth-panel");
     if (!window.sb) { panel.innerHTML = '<div class="empty-tip">Supabase 未加载，只能用静态发布</div>'; return; }
+    $("editor-main").style.display = user ? "" : "none";
     if (user) {
       panel.innerHTML = '<span class="auth-who">👤 ' + esc(user.email) + '</span>' +
         '<button class="btn" id="btn-logout">退出登录</button>';
@@ -277,20 +186,15 @@
       loadMyPosts();
     } else {
       panel.innerHTML =
+        '<p class="like-tip" style="margin:0 0 10px">🔐 仅博主登录（访客不用登录，阅读/点赞/评论都不需要账号）</p>' +
         '<div class="auth-form" id="auth">' +
         '<input id="auth-email" type="email" placeholder="邮箱" autocomplete="email">' +
-        '<input id="auth-pass" type="password" placeholder="密码（至少6位）" autocomplete="current-password">' +
+        '<input id="auth-pass" type="password" placeholder="博主密码" autocomplete="current-password">' +
         '<button class="btn primary" id="btn-login">登录</button>' +
-        '<button class="btn" id="btn-register">注册</button>' +
         '<span class="like-tip" id="auth-tip"></span></div>';
       $("btn-login").addEventListener("click", async function () {
         var r = await sb.auth.signInWithPassword({ email: $("auth-email").value.trim(), password: $("auth-pass").value });
         $("auth-tip").textContent = r.error ? "登录失败：" + r.error.message : "登录成功";
-      });
-      $("btn-register").addEventListener("click", async function () {
-        var r = await sb.auth.signUp({ email: $("auth-email").value.trim(), password: $("auth-pass").value });
-        $("auth-tip").textContent = r.error ? "注册失败：" + r.error.message
-          : (r.data.session ? "注册并登录成功" : "注册成功，请去邮箱点确认链接后再登录");
       });
       $("my-posts").innerHTML = "";
     }
