@@ -97,24 +97,29 @@
   }
 })();
 
-// ===== 首页文章列表渲染（数据来自 assets/posts.js）=====
-(function () {
+// ===== 文章数据：优先 Supabase，失败回退静态 posts.js =====
+window.BLOG_POSTS_READY = (window.BlogDB ? BlogDB.loadPosts() : Promise.resolve(window.POSTS || []))
+  .catch(function () { return window.POSTS || []; });
+function escHtml(s){return window.BlogDB?BlogDB.esc(s):String(s==null?"":s);}
+
+// ===== 首页/标签/搜索页文章列表渲染 =====
+window.BLOG_POSTS_READY.then(function (all) {
   var grid = document.getElementById("post-grid");
-  if (!grid || !window.POSTS) return;
-  var posts = window.POSTS.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
-  grid.innerHTML = posts.map(function (p) {
-    var base = document.body.getAttribute("data-base") || "";
-    var tags = (p.tags || []).map(function (t) { return '<a class="tag" href="' + base + 'tags.html?tag=' + encodeURIComponent(t) + '">#' + t + "</a>"; }).join("");
-    var hay = (p.title + " " + p.excerpt + " " + (p.tags || []).join(" ")).toLowerCase();
-    return '<article class="card reveal" data-search="' + hay.replace(/"/g, "") + '" data-tags="' + (p.tags || []).join(",") + '">' +
-      '<div class="meta">' + p.date + " · ~/posts/" + p.slug + "</div>" +
-      '<h3><a href="' + base + p.url + '">' + p.title + "</a></h3>" +
-      "<p>" + p.excerpt + "</p>" +
+  if (!grid) return;
+  var base = document.body.getAttribute("data-base") || "";
+  grid.innerHTML = all.map(function (p) {
+    var tags = (p.tags || []).map(function (t) { return '<a class="tag" href="' + base + 'tags.html?tag=' + encodeURIComponent(t) + '">#' + escHtml(t) + "</a>"; }).join("");
+    var hay = (p.title + " " + (p.excerpt||"") + " " + (p.tags || []).join(" ")).toLowerCase();
+    return '<article class="card reveal visible" data-search="' + escHtml(hay) + '" data-tags="' + escHtml((p.tags || []).join(",")) + '">' +
+      '<div class="meta">' + escHtml(p.date) + " · ~/posts/" + escHtml(p.slug) + (p.dynamic ? ' · <span class="dyn-badge">DB</span>' : "") + "</div>" +
+      '<h3><a href="' + base + p.url + '">' + escHtml(p.title) + "</a></h3>" +
+      "<p>" + escHtml(p.excerpt || "") + "</p>" +
       '<div class="tags">' + tags + "</div>" +
-      '<a class="read-more" href="' + p.url + '">cat ' + p.slug + ".md →</a>" +
+      '<a class="read-more" href="' + base + p.url + '">cat ' + escHtml(p.slug) + ".md →</a>" +
       "</article>";
-  }).join("");
-})();
+  }).join("") || '<div class="empty-tip">还没有文章</div>';
+  if (window.__blogApplyFilter) window.__blogApplyFilter();
+});
 
 // ===== 卡片聚光跟随 + 滚动入场 =====
 (function () {
@@ -166,15 +171,17 @@
 })();
 
 // ===== 标签云渲染 =====
-(function () {
+window.BLOG_POSTS_READY.then(function (all) {
   var cloud = document.getElementById("tag-cloud");
-  if (!cloud || !window.POSTS) return;
+  if (!cloud) return;
   var counts = {};
-  window.POSTS.forEach(function (p) { (p.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+  all.forEach(function (p) { (p.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
   cloud.innerHTML = Object.keys(counts).sort().map(function (t) {
-    return '<a class="tag-chip" href="#" data-tag="' + t + '">#' + t + ' <span class="count">' + counts[t] + "</span></a>";
+    return '<a class="tag-chip" href="#" data-tag="' + escHtml(t) + '">#' + escHtml(t) + ' <span class="count">' + counts[t] + "</span></a>";
   }).join("") || '<span class="empty-tip">还没有标签</span>';
-})();
+  if (window.__blogBindTagChips) window.__blogBindTagChips();
+  if (window.__blogApplyFilter) window.__blogApplyFilter();
+});
 
 // ===== 站内搜索 + 标签筛选（首页/标签页/搜索页共用）=====
 (function () {
@@ -200,7 +207,10 @@
     });
   }
   if (input) input.addEventListener("input", apply);
+  window.__blogApplyFilter = apply;
+  window.__blogBindTagChips = function () {
   document.querySelectorAll(".tag-chip").forEach(function (chip) {
+    if (chip.__bound) return; chip.__bound = true;
     chip.addEventListener("click", function (e) {
       e.preventDefault();
       var t = chip.getAttribute("data-tag");
@@ -209,24 +219,25 @@
       apply();
     });
   });
+  };
+  window.__blogBindTagChips();
   apply();
 })();
 
 // ===== 归档页渲染（按年分组）=====
-(function () {
+window.BLOG_POSTS_READY.then(function (all) {
   var box = document.getElementById("archive-box");
-  if (!box || !window.POSTS) return;
-  var posts = window.POSTS.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+  if (!box) return;
   var html = "", year = "";
-  posts.forEach(function (p) {
-    var y = p.date.slice(0, 4);
-    if (y !== year) { if (year) html += "</ul>"; year = y; html += '<div class="archive-year">' + y + '</div><ul class="archive-list">'; }
-    var tags = (p.tags || []).map(function (t) { return '<a class="tag" href="tags.html?tag=' + encodeURIComponent(t) + '">#' + t + "</a>"; }).join("");
-    html += '<li><time>' + p.date.slice(5) + '</time><a href="' + p.url + '">' + p.title + '</a><span class="tags">' + tags + "</span></li>";
+  all.forEach(function (p) {
+    var y = (p.date || "").slice(0, 4);
+    if (y !== year) { if (year) html += "</ul>"; year = y; html += '<div class="archive-year">' + escHtml(y) + '</div><ul class="archive-list">'; }
+    var tags = (p.tags || []).map(function (t) { return '<a class="tag" href="tags.html?tag=' + encodeURIComponent(t) + '">#' + escHtml(t) + "</a>"; }).join("");
+    html += '<li><time>' + escHtml((p.date||"").slice(5)) + '</time><a href="' + p.url + '">' + escHtml(p.title) + '</a><span class="tags">' + tags + "</span></li>";
   });
   if (year) html += "</ul>";
   box.innerHTML = html || '<div class="empty-tip">还没有文章</div>';
-})();
+});
 
 // ===== Giscus 评论（占位配置，填好 ID 后自动启用）=====
 (function () {
