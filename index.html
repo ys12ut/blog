@@ -5,8 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>笼中橘猫的博客</title>
 <meta name="description" content="笼中橘猫的个人博客：一个开发者写代码、听经典摇滚、记录生活的地方。">
+<meta name="author" content="笼中橘猫">
+<link rel="canonical" href="https://ys12ut.github.io/blog/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="笼中橘猫的博客">
+<meta property="og:title" content="笼中橘猫的博客">
+<meta property="og:description" content="写代码，也听经典摇滚。开发者笼中橘猫的个人博客。">
+<meta property="og:url" content="https://ys12ut.github.io/blog/">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="笼中橘猫的博客 RSS" href="https://ys12ut.github.io/blog/feed.xml">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
 <link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
 <canvas id="bg-canvas"></canvas>
@@ -22,8 +32,7 @@
     <div class="typewriter"><span class="typed"></span><span class="cursor"></span></div>
     <div class="equalizer" aria-hidden="true"></div>
     <nav class="main">
-      <a href="#posts">~/文章</a>
-      <a href="#about">~/关于我</a>
+      <a href="#posts">~/文章</a><a href="tags.html">~/标签</a><a href="archive.html">~/归档</a><a href="search.html">~/搜索</a><a href="editor.html">~/写文章</a><a href="#about">~/关于我</a><a href="feed.xml">~/RSS</a>
     </nav>
   </header>
 
@@ -39,8 +48,10 @@
   <main>
     <section id="posts">
       <h2 class="section">最新文章</h2>
+      <div class="toolbar"><label class="search-box"><span>grep&gt;</span><input id="search-input" type="search" placeholder="搜索标题、摘要或标签…"></label></div>
+      <div class="tag-cloud" id="tag-cloud"></div>
       <div class="post-grid" id="post-grid"><!-- 由 assets/main.js 根据 assets/posts.js 渲染 --></div>
-      <noscript><p style="color:var(--muted)">需要启用 JavaScript 才能看到文章列表，或直接打开 <a href="posts/blog-opening.html" style="color:var(--orange2)">《博客开张》</a>。</p></noscript>
+      <noscript><p style="color:var(--muted)">需要启用 JavaScript 才能看到文章列表，或直接打开 <a href="posts/blog-opening.html" style="color:var(--orange2)">《博客开张》</a>。</p></noscript><div class="empty-tip" id="empty-tip" style="display:none">没有符合的文章，换个关键词或标签试试。</div>
     </section>
 
     <section id="about">
@@ -55,12 +66,14 @@
   </main>
 
   <footer class="site">
-    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on Cloudflare Pages</p>
+    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>
+    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
     <p>Made with <span class="heart">♥</span> and classic rock</p>
   </footer>
 </div>
 
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script src="assets/posts.js"></script>
 <script src="assets/main.js"></script>
 </body>

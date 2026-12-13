@@ -1,75 +1,95 @@
 # 笼中橘猫的博客
 
-纯静态个人博客：HTML + CSS + JS，**无构建步骤**，可直接部署到 Cloudflare Pages（免费）。
+纯静态个人博客：HTML + CSS + JS，**无构建步骤**，部署在 GitHub Pages：
+**https://ys12ut.github.io/blog/**（仓库 `ys12ut/blog`）
+
+## 功能一览
+
+- 首页文章列表 + 站内搜索 + 标签筛选；独立的标签页 `tags.html`、归档页 `archive.html`、搜索页 `search.html`
+- RSS `feed.xml`、站点地图 `sitemap.xml`、`robots.txt`、SEO / Open Graph 标签
+- 访问统计：不蒜子（总访问量 / 访客数，页脚显示；文章页另有单页阅读量）
+- 深色 / 浅色主题切换（右上角按钮，localStorage 保存）、阅读进度条、代码高亮（highlight.js CDN）
+- 评论：Giscus（需按下面步骤填入 ID 后启用）
+- 写文章：本地编辑器 `editor.html`（免登录）+ Decap CMS 后台 `admin/`（需 OAuth 代理，见下）
 
 ## 目录结构
 
 ```
 blog/
-├── index.html              # 首页：标题、文章列表、关于我
-├── posts/
-│   └── blog-opening.html   # 文章页：《博客开张》
+├── index.html              # 首页
+├── tags.html / archive.html / search.html
+├── editor.html             # 本地 Markdown 编辑器（免登录）
+├── admin/                  # Decap CMS 后台（index.html + config.yml）
+├── _posts/                 # 文章 Markdown 源文件（唯一数据源）
+│   └── blog-opening.md
+├── posts/                  # 同步生成的文章 HTML 页（勿手改）
 ├── assets/
-│   ├── style.css           # 全部样式（赛博终端/霓虹摇滚风）
-│   ├── main.js             # 粒子代码雨、打字机、声波均衡器、文章列表渲染
-│   └── posts.js            # 文章数据数组（加文章改这里）
+│   ├── style.css / main.js
+│   └── posts.js            # 同步生成的文章数据（勿手改）
+├── scripts/sync-posts.mjs  # _posts/*.md → posts/*.html + posts.js + feed.xml + sitemap.xml
+├── feed.xml / sitemap.xml / robots.txt
 └── README.md
 ```
 
 ## 本地预览
-
-直接双击 `index.html` 就能看；或在目录里起个静态服务器：
 
 ```bash
 python3 -m http.server 8000
 # 打开 http://localhost:8000
 ```
 
-## 如何加一篇文章
+## 如何加一篇文章（三种方式）
 
-1. 复制 `posts/blog-opening.html` 为 `posts/你的文章slug.html`，改标题、日期和正文。
-   - 注意：文章页在 `posts/` 子目录里，引用资源要用 `../assets/style.css`、`../assets/main.js`（复制的模板已经是这样，不要改）。
-2. 打开 `assets/posts.js`，在 `window.POSTS` 数组里加一项：
+### 方式一：本地编辑器（最省事，免登录）
 
-```js
-{
-  slug: "my-second-post",          // 英文短名，和文件名一致
-  title: "第二篇文章标题",
-  date: "2026-12-20",              // YYYY-MM-DD，首页按日期倒序
-  tags: ["技术", "摇滚"],
-  excerpt: "一句话摘要，显示在首页卡片上。",
-  url: "posts/my-second-post.html"
-}
+1. 打开线上或本地的 `editor.html`，填标题 / slug / 日期 / 标签 / 摘要，正文写 Markdown，右侧实时预览（草稿自动存浏览器）。
+2. 点「下载 .md」，把文件放进仓库 `_posts/` 目录。
+3. 在博客根目录运行同步脚本，再 push：
+
+```bash
+node scripts/sync-posts.mjs
+git add -A && git commit -m "new post" && git push
 ```
 
-3. 保存，刷新首页即可看到新卡片。部署后 push 到 GitHub 会自动更新。
+同步脚本会生成 `posts/<slug>.html` 并更新 `assets/posts.js`、`feed.xml`、`sitemap.xml`。push 后 GitHub Pages 自动更新。
 
-## 部署到 Cloudflare Pages（免费）
+> 不想跑脚本也可以：编辑器里点「下载文章 HTML」放进 `posts/`，再点「生成 posts.js 条目」复制粘贴进 `assets/posts.js` 数组。缺点是 RSS / sitemap 不会自动更新。
 
-### 方式一：连 GitHub 自动部署（推荐）
+### 方式二：直接写 Markdown
 
-1. 把本目录推到一个 GitHub 仓库（仓库根目录就是本目录，含 `index.html`）。
-2. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**。
-3. 授权并选择该仓库。
-4. 构建设置全部留空：
-   - Framework preset：`None`
-   - Build command：**留空**（无构建步骤）
-   - Build output directory：`/`（根目录）
-5. 点 **Save and Deploy**，等一分钟左右，得到 `https://<项目名>.pages.dev` 网址。
-6. 以后每次 push 到 GitHub，Cloudflare 会自动重新部署。
+在 `_posts/` 新建 `你的slug.md`，文件头写 frontmatter（参考 `_posts/blog-opening.md`），然后运行上面的同步脚本并 push。
 
-### 方式二：直接上传
+### 方式三：Decap CMS 后台 `admin/`
 
-1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Upload assets**。
-2. 把本目录的全部文件拖进去上传，部署即可。
-3. 缺点：每次更新都要重新上传，不如连 GitHub 省事。
+后台已配置好（backend: github，repo `ys12ut/blog`，branch `main`，文章集合指向 `_posts/`）。
+但要注意登录限制：
 
-### 绑定自己的域名（可选）
+- **GitHub Pages 没有自带的 OAuth 服务**，Decap 的 GitHub 后端需要一个 OAuth 代理来完成登录。常见免费做法：用 Cloudflare Workers 部署一个开源的 decap OAuth 代理（如 `decap-cms-oauth` / `netlify-cms-github-oauth-provider` 的 Worker 版），在 GitHub 建 OAuth App，把代理地址填到 `admin/config.yml` 的 `base_url` / `auth_endpoint`（文件里已留注释位置）。
+- `git-gateway` 后端是 Netlify 专属，GitHub Pages 上用不了；除非把站点同时部署到 Netlify（免费）并开启 Identity + Git Gateway，那样可免自建代理。
+- 本地调试：取消 `config.yml` 里 `local_backend: true` 的注释，本地运行 `npx decap-server` 后打开 `admin/` 即可免登录编辑本地文件。
+- **替代方案（推荐日常用）**：上面的 `editor.html` 本地编辑器，零配置、零登录，生成 .md 后同步 push 即可。
 
-项目页 → **Custom domains** → 添加域名，按提示在域名 DNS 里加一条 CNAME 记录即可。域名本身需另行购买，`*.pages.dev` 免费子域名足够先用。
+注意：Decap 在线发布只会把 .md 提交到 `_posts/`，**不会**自动生成文章 HTML / RSS。发布后仍需本地（或用 GitHub Actions）运行 `node scripts/sync-posts.mjs` 再 push 一次。
+
+## Giscus 评论配置
+
+文章页底部已预置 Giscus，占位符在每篇文章页的 `window.GISCUS_CONFIG` 里（同步脚本模板中也有一份，改一处后重新同步即可全站生效）。启用步骤：
+
+1. 仓库 `ys12ut/blog` → Settings → General → Features，勾选 **Discussions**。
+2. 安装 [giscus GitHub App](https://github.com/apps/giscus) 并授权该仓库。
+3. 打开 https://giscus.app/zh-CN ，输入仓库名 `ys12ut/blog`，分类选 **Announcements**，页面会生成带 `data-repo-id` 和 `data-category-id` 的脚本。
+4. 把这两个 ID 分别填到 `scripts/sync-posts.mjs` 模板里的 `REPLACE_WITH_REPO_ID` / `REPLACE_WITH_CATEGORY_ID`，运行 `node scripts/sync-posts.mjs` 重新生成全部文章页，push 上线。填好前文章页会显示「评论系统待配置」提示，不会报错。
+
+## 部署
+
+已部署在 GitHub Pages（仓库 Settings → Pages → Deploy from a branch → `main` / root）。
+以后每次 push 到 `main` 自动更新，网址 https://ys12ut.github.io/blog/ 。
+
+也可以部署到 Cloudflare Pages：连 GitHub 仓库，Framework preset 选 `None`、Build command 留空、输出目录 `/`。
+注意换域名后需同步改 `scripts/sync-posts.mjs` 里的 `BASE` 以及各页 canonical / OG 链接。
 
 ## 自定义
 
-- 改配色：`assets/style.css` 顶部 `:root` 里的 `--orange` / `--cyan` 等变量。
-- 改打字机文案：`assets/main.js` 里打字机部分的 `lines` 数组。
+- 改配色：`assets/style.css` 顶部 `:root` 的 `--orange` / `--cyan` 等变量（浅色主题在 `html[data-theme="light"]`）。
+- 改打字机文案：`assets/main.js` 打字机部分的 `lines` 数组。
 - 改关于我：`index.html` 里 `id="about"` 的区块。

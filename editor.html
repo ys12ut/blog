@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>写文章 · 笼中橘猫的博客</title>
+<meta name="description" content="本地 Markdown 编辑器：写完一键生成文章 HTML、Markdown 源文件和 posts.js 条目。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+<script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>
+<div class="wrap" style="max-width:1180px">
+  <header class="page-head">
+    <div class="terminal-line">vim ~/posts/new-post.md</div>
+    <h1 class="logo">写文章</h1>
+    <nav class="main">
+      <a href="index.html">~/首页</a><a href="tags.html">~/标签</a><a href="archive.html">~/归档</a><a href="search.html">~/搜索</a><a href="admin/">~/Decap后台</a>
+    </nav>
+    <p style="color:var(--muted);margin-top:16px">纯前端本地编辑器，无需登录。写完点生成，下载 <b>.md</b> 放进仓库 <code>_posts/</code> 后运行 <code>node scripts/sync-posts.mjs</code>，或直接下载生成的 HTML + 复制 posts.js 条目手动发布。草稿自动存浏览器。</p>
+  </header>
+  <main>
+    <div class="editor-grid">
+      <div>
+        <div class="field"><label>标题 title</label><input id="f-title" placeholder="文章标题"></div>
+        <div class="field"><label>slug（英文短名，决定文件名）</label><input id="f-slug" placeholder="my-new-post"></div>
+        <div class="field"><label>日期 date</label><input id="f-date" type="date"></div>
+        <div class="field"><label>标签 tags（逗号分隔）</label><input id="f-tags" placeholder="技术, 摇滚"></div>
+        <div class="field"><label>摘要 excerpt</label><input id="f-excerpt" placeholder="一句话摘要，显示在首页卡片和 RSS 里"></div>
+        <div class="field"><label>正文 Markdown</label><textarea id="f-body" placeholder="## 小标题&#10;&#10;正文……支持 **加粗**、`代码`、> 引用、列表、```代码块```"></textarea></div>
+      </div>
+      <div>
+        <div class="field"><label>实时预览 preview</label>
+          <article class="preview-pane post" style="padding-top:26px">
+            <div class="meta" id="pv-meta"></div>
+            <h1 id="pv-title" style="font-size:32px">标题预览</h1>
+            <div class="body" id="pv-body"></div>
+          </article>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-md">⬇ 下载 .md（放进 _posts/）</button>
+      <button class="btn" id="btn-html">⬇ 下载文章 HTML（放进 posts/）</button>
+      <button class="btn" id="btn-entry">📋 生成 posts.js 条目</button>
+      <button class="btn" id="btn-clear">🗑 清空草稿</button>
+    </div>
+    <textarea class="output-box" id="output" readonly placeholder="生成的 posts.js 条目会出现在这里，复制粘贴进 assets/posts.js 的数组里即可。"></textarea>
+  </main>
+  <footer class="site">
+    <p>© <span id="year"></span> 笼中橘猫 · 本地编辑器，内容不上传任何服务器</p>
+    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>
+  </footer>
+</div>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="assets/main.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = ["f-title", "f-slug", "f-date", "f-tags", "f-excerpt", "f-body"];
+  if (!$("f-date").value) $("f-date").value = new Date().toISOString().slice(0, 10);
+  // 草稿恢复
+  try {
+    var draft = JSON.parse(localStorage.getItem("blog-draft") || "null");
+    if (draft) fields.forEach(function (id) { if (draft[id]) $(id).value = draft[id]; });
+  } catch (e) {}
+  function data() {
+    return {
+      title: $("f-title").value.trim() || "未命名",
+      slug: ($("f-slug").value.trim() || "untitled").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, ""),
+      date: $("f-date").value || new Date().toISOString().slice(0, 10),
+      tags: $("f-tags").value.split(/[,，]/).map(function (t) { return t.trim(); }).filter(Boolean),
+      excerpt: $("f-excerpt").value.trim(),
+      body: $("f-body").value
+    };
+  }
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function render() {
+    var d = data();
+    $("pv-title").textContent = d.title;
+    $("pv-meta").textContent = d.date + " · ~/posts/" + d.slug + (d.tags.length ? " · " + d.tags.map(function (t) { return "#" + t; }).join(" ") : "");
+    $("pv-body").innerHTML = window.marked ? marked.parse(d.body || "*（正文预览）*") : "<p>" + esc(d.body) + "</p>";
+    if (window.hljs) document.querySelectorAll("#pv-body pre code").forEach(function (el) { hljs.highlightElement(el); });
+    try {
+      var draft = {}; fields.forEach(function (id) { draft[id] = $(id).value; });
+      localStorage.setItem("blog-draft", JSON.stringify(draft));
+    } catch (e) {}
+  }
+  fields.forEach(function (id) { $(id).addEventListener("input", render); });
+  render();
+
+  function download(name, text, type) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" }));
+    a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function frontmatter(d) {
+    return "---\ntitle: " + d.title + "\ndate: " + d.date + "\ntags: [" + d.tags.join(", ") + "]\nexcerpt: " + d.excerpt + "\n---\n\n" + d.body + "\n";
+  }
+  $("btn-md").addEventListener("click", function () { var d = data(); download(d.slug + ".md", frontmatter(d)); });
+  $("btn-entry").addEventListener("click", function () {
+    var d = data();
+    var entry = "{\n  slug: " + JSON.stringify(d.slug) + ",\n  title: " + JSON.stringify(d.title) +
+      ",\n  date: " + JSON.stringify(d.date) + ",\n  tags: " + JSON.stringify(d.tags) +
+      ",\n  excerpt: " + JSON.stringify(d.excerpt) + ",\n  url: " + JSON.stringify("posts/" + d.slug + ".html") + "\n}";
+    $("output").value = entry;
+    if (navigator.clipboard) navigator.clipboard.writeText(entry);
+  });
+  $("btn-clear").addEventListener("click", function () {
+    if (!confirm("清空当前草稿？")) return;
+    fields.forEach(function (id) { $(id).value = id === "f-date" ? new Date().toISOString().slice(0, 10) : ""; });
+    try { localStorage.removeItem("blog-draft"); } catch (e) {}
+    render();
+  });
+  $("btn-html").addEventListener("click", function () {
+    var d = data();
+    var bodyHtml = window.marked ? marked.parse(d.body) : "<p>" + esc(d.body) + "</p>";
+    var tagLinks = d.tags.map(function (t) { return '<a class="tag" href="../tags.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + "</a>"; }).join(" ");
+    var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+      "<title>" + esc(d.title) + " · 笼中橘猫的博客</title>\n" +
+      '<meta name="description" content="' + esc(d.excerpt) + '">\n' +
+      '<link rel="canonical" href="https://ys12ut.github.io/blog/posts/' + d.slug + '.html">\n' +
+      '<meta property="og:type" content="article">\n<meta property="og:title" content="' + esc(d.title) + ' · 笼中橘猫的博客">\n' +
+      '<meta property="og:description" content="' + esc(d.excerpt) + '">\n' +
+      '<meta property="og:url" content="https://ys12ut.github.io/blog/posts/' + d.slug + '.html">\n' +
+      '<meta property="article:published_time" content="' + d.date + '">\n' +
+      '<link rel="alternate" type="application/rss+xml" title="笼中橘猫的博客 RSS" href="https://ys12ut.github.io/blog/feed.xml">\n' +
+      '<link rel="icon" href="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><text y=\'.9em\' font-size=\'90\'>🐱</text></svg>">\n' +
+      '<link rel="stylesheet" href="../assets/style.css">\n' +
+      '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">\n' +
+      '<script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}<\/script>\n</head>\n<body>\n' +
+      '<canvas id="bg-canvas"></canvas>\n<div class="grid-overlay"></div><div class="glow-orb orb-a"></div><div class="glow-orb orb-b"></div><div class="scanlines"></div>\n' +
+      '<div class="wrap">\n  <article class="post">\n    <div class="meta">' + d.date + " · ~/posts/" + d.slug + " · " + tagLinks + ' · 👀 <b id="busuanzi_value_page_pv">…</b></div>\n' +
+      "    <h1>" + esc(d.title) + '</h1>\n    <div class="body">\n' + bodyHtml + "    </div>\n" +
+      '    <a class="back-link" href="../index.html">← cd .. 返回首页</a>\n' +
+      '    <section class="comments"><h2>评论</h2><div id="giscus-comments"></div></section>\n  </article>\n' +
+      '  <footer class="site">\n    <p>© <span id="year"></span> 笼中橘猫 · Powered by HTML / CSS / JS · Deployed on GitHub Pages</p>\n' +
+      '    <p class="stats">👀 总访问量 <b id="busuanzi_value_site_pv">…</b> · 访客数 <b id="busuanzi_value_site_uv">…</b></p>\n  </footer>\n</div>\n' +
+      '<script>document.getElementById("year").textContent=new Date().getFullYear();<\/script>\n' +
+      '<script>window.GISCUS_CONFIG={repo:"ys12ut/blog",repoId:"REPLACE_WITH_REPO_ID",category:"Announcements",categoryId:"REPLACE_WITH_CATEGORY_ID"};<\/script>\n' +
+      '<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"><\/script>\n' +
+      '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"><\/script>\n' +
+      '<script>if(window.hljs)hljs.highlightAll();<\/script>\n' +
+      '<script src="../assets/main.js"><\/script>\n</body>\n</html>\n';
+    download(d.slug + ".html", html, "text/html;charset=utf-8");
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://ys12ut.github.io/blog/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+<url><loc>https://ys12ut.github.io/blog/tags.html</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+<url><loc>https://ys12ut.github.io/blog/archive.html</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+<url><loc>https://ys12ut.github.io/blog/search.html</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+<url><loc>https://ys12ut.github.io/blog/posts/blog-opening.html</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+</urlset>
